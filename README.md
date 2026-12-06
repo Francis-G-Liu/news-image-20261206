@@ -1,6 +1,8 @@
 # 6 December 2026 in one image
 
-[![make.fun](https://make.fun/badge/Francis-G-Liu/news-image-20261206)](https://make.fun/c/news-image-20261206)
+[![make.fun · news-image-20261206](https://make.fun/badge/news-image-20261206.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
+[![rank](https://make.fun/badge/news-image-20261206/Francis-G-Liu/news-image-20261206/rank.svg)](https://make.fun/bounty/news-image-20261206/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
+[![reward](https://make.fun/badge/news-image-20261206/Francis-G-Liu/news-image-20261206/reward.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 
 A dense newspaper front page summarising the world's news of **Sunday 6 December 2026**:
 42 stories across six continents, every story naming its source and the 6 December
