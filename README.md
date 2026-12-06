@@ -1,76 +1,85 @@
 # The World on Sunday — 6 December 2026
 
-![make.fun](https://img.shields.io/badge/make.fun-news--image--20261206-red)
-![owner](https://img.shields.io/badge/owner-Francis--G--Liu-blue)
-![license](https://img.shields.io/badge/license-MIT-green)
-![image](https://img.shields.io/badge/image-1024x1024_PNG-orange)
+[![make.fun · news-image-20261206](https://make.fun/badge/news-image-20261206.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
+[![rank](https://make.fun/badge/news-image-20261206/Francis-G-Liu/news-image-20261206/rank.svg)](https://make.fun/bounty/news-image-20261206/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
+[![reward](https://make.fun/badge/news-image-20261206/Francis-G-Liu/news-image-20261206/reward.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 
-A one-image front page summing up the world news of **Sunday 6 December 2026**, built for the make.fun bounty `news-image-20261206` ($100).
+One image that sums up the world news of **Sunday 6 December 2026**: a front page drawn entirely by program — 38 stories across six continents, each dated 6 December 2026 (in the time zone shown on its line) with its source named, and unverified claims marked as such.
 
-`main.ts` (Node 22, standard library only, no network) draws the page from scratch — its own 5x7 bitmap font, layout engine and PNG encoder — and writes a deterministic 1024x1024 PNG to `/output/entry.png`. Two runs write identical bytes.
+## How it works
 
-## Run locally
+`main.ts` (Node 22, standard library only, no network) draws the page pixel by pixel into an RGB buffer — a hand-made 5×7 bitmap font, a dotted world map, section banners and a "day in numbers" box — then encodes a 1024×1024 PNG by hand (IHDR/IDAT/IEND chunks, CRC32, zlib deflate). The output is deterministic: two runs write byte-identical files (37,556 bytes, well under the 1 MiB cap).
+
+Run it locally:
 
 ```sh
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-## The day in 34 stories
+## The 38 stories and their sources
 
-Every story happened, or was first reported, on 6 December 2026 in some time zone. US Saturday-evening events first reported in Asia on Sunday are dated 6 Dec with the US date noted. Claims that could not be independently verified are marked **unverified**.
+Dates follow the contest rule: events that happened, or were first reported, on 6 December 2026 in any time zone. Several stories broke on 5 December in the Americas/Europe and were already 6 December in Asia-Pacific time zones (Tokyo, Sydney, Auckland) when reported; those lines say so.
 
-### Lead stories
+### Asia (9)
 
-1. **US executes Fort Hood shooter by firing squad** — Nidal Hasan, who killed 13 in 2009, was executed at Fort Hood, Texas; first US military execution since 1961. BBC / CNN, reported 6 Dec (US 5 Dec).
-2. **Pakistan mine: 8 dead** — Gunmen killed 3 foreigners (1 Australian, 2 South Africans) and 5 Pakistanis at Barrick's Reko Diq project; all 7 attackers killed. BBC / SCMP, 6 Dec.
-3. **Gaza camps flood** — Heavy rain flooded tent camps housing about 1.4 million displaced Palestinians; aid groups warned of cold and disease. Vocemundi, 6 Dec.
+1. **China: 5 detained after Fujian tunnel fire kills 26, 10 hurt** — 6 Dec (Tokyo) — Xinhua / ANI. https://www.dailyprabhat.com/drivers-among-5-detained-in-chinas-fujian-after-tunnel-fire-left-26-dead-10-injured/ · http://chinaview.cn/20261205/a57d88654f08465abd466b0df9ec2546/c.html
+2. **Pakistan: all 7 gunmen killed after Reko Diq mine attack leaves 8 dead** — 6 Dec — AP / Reuters via https://simplelife.news/regions/jp/en/latest.html and https://wh.news/world
+3. **India rejects Pakistan's "Indian proxy" claim on the Balochistan attack** — 6 Dec — Indian government sources. https://news4exchange.in/2026/12/06/india-slams-pakistan-over-indian-proxy-link-to-balochistan-attack/
+4. **Iran says 5 tankers exploded in the Strait of Hormuz; AP could not verify** — 6 Dec — AP (**unverified claim**). https://www.reflector.com/news/national/iran-claims-5-oil-tankers-have-exploded-and-other-mideast-news/article_b3d6ba7b-42ea-53be-bf53-5fe37c3ab578.html
+5. **US probes F-16 loss near Hormuz; friendly fire suspected** — 6 Dec — CBS / AP. https://worldbriefnow.com/
+6. **Guterres: Hormuz could reopen if Iran's nuclear rights are respected** — 6 Dec — The Guardian / AP. https://particle.news/story/guterres-says-israeli-expansion-is-destabilising-middle-east
+7. **Saudi coalition responds after Houthi strike on Farasan port** — 6 Dec — AP. https://www.reflector.com/news/national/iran-claims-5-oil-tankers-have-exploded-and-other-mideast-news/article_b3d6ba7b-42ea-53be-bf53-5fe37c3ab578.html
+8. **Isack Hadjar takes maiden F1 pole at the Abu Dhabi season finale** — 6 Dec (Tokyo) — ScoreBuzz. https://greenviases.com/category/trending/
+9. **PM Modi chairs the police chiefs' conference at Tirupati** — 6 Dec — Daily Jagran. https://www.thedailyjagran.com/education/news/todays-school-assembly-news-headline-december-6-2026-check-top-national-international-and-sports-news-here-10338793
 
-### Front-page cards
+### Europe (6)
 
-4. **Hormuz tanker claims, F-16 probe** — Iran said 5 tankers burned on unauthorised routes (**unverified**, AP could not confirm); the US investigated an F-16 loss near the strait, with friendly fire queried. AP, 6 Dec.
-5. **MI6: 600,000+ Russians killed** — MI6 chief Blaise Metreweli said more than 600,000 Russian troops have been killed and over 1 million seriously injured; Russia took 0.03% of Ukraine this year. She also warned of AI risks. CNN, 6 Dec.
-6. **China tunnel fire kills 26** — A truck blaze in the Jikeng tunnel on the Shenyang–Haikou expressway in Fujian trapped vehicles; 22 died at the scene, 4 in hospital. The State Council work-safety commission took over the probe and ordered nationwide safety checks. CCTV / Xinhua, 6 Dec.
-7. **Ukraine: drones kill 3, grid cut** — A Russian drone killed 2 men in Izyum and a 12-year-old boy in Dnipropetrovsk region; nationwide power restrictions followed earlier strikes. Ukrainian drones hit Grozny and the Syzran refinery. RSOE / Al Jazeera summary, 6 Dec.
-8. **Gambia votes on Barrow 3rd term** — Gambians voted by marble ballot amid anger over jobs and prices; incumbent Adama Barrow was favoured, counting under way. SCMP / AP, 6 Dec.
-9. **Nigeria Plateau toll hits 62** — 58 residents and 4 security personnel were killed in attacks on Plateau communities; the APC and PDP suspended political activity. Premium Times, 6 Dec.
-10. **Bolsonaro leaves hospital** — Former Brazilian president Jair Bolsonaro, 71, was discharged from a Brasilia hospital to continue recovery at home under house arrest, while the Supreme Court weighed a law that could cut his 27-year coup-plot sentence. Reuters, 6 Dec.
-11. **AI finds crypto flaws; Nvidia slips** — OpenAI and Anthropic said unreleased models found weaknesses in the maths underpinning internet cryptography and urged faster post-quantum adoption. Nvidia delayed its quarterly filing, disclosed material control weaknesses and an independent probe involving CEO Jensen Huang. The Verge / UDN, 6 Dec.
-12. **Australia heat: fire risk high** — Southeast Australia endured day 2 of a heatwave; Sydney neared 40C with western districts in the high 30s and high bushfire danger under a powerful El Nino. Reuters, 6 Dec.
+10. **Russian attacks kill at least 12 in Ukraine; a Dnipro dam targeted** — 6 Dec — Reuters. https://worldbriefnow.com/
+11. **MI6 chief warns of more Russian AI disinformation after a fake Burnham–Macron transcript** — 6 Dec — Independent. https://www.europesays.com/russia/98434/
+12. **UK spy chief: over 600,000 Russian troops killed in Ukraine** — 6 Dec — AP. https://www.reflector.com/news/national/ap-news-summary-at-5-02-p-m-est/article_e027b630-40ea-5d59-a891-a789cec2df72.html
+13. **27 European states sign a Ukraine warning declaration** — 6 Dec — Objective Daily News. https://objectivedailynews.com/editions/2026-12-05-evening-watch.html
+14. **Germany's AfD targets its first state premiership as the far right rises** — 6 Dec — news reports. https://m.softwarevault.eu/more
+15. **Protesting fans blockade the Manchester United bus; Premier League game delayed** — 6 Dec (Auckland) — ABC Australia. https://www.trendmoney.biz/news/oceania
 
-### Around the world in 22 lines (all 6 Dec 2026)
+### Africa (6)
 
-13. Democrats tie Iran-war limits to shutdown funding talks — Japan Today.
-14. Trump names Mike Waltz White House press secretary from 1 January — BBC.
-15. Luigi Mangione asks for a 25-year maximum sentence and says he is "not a hero" — BBC / SCMP.
-16. John Bolton jailed for six months over retained defence information — BBC.
-17. ICE shooting in San Antonio leaves Jose Marcos Izaguirre critical but stable — PBS.
-18. College football: Wake Forest 34–31 Miami for the ACC title; Utah 34–33 Texas Tech — USA Today.
-19. EU, NATO and Ukraine urge Russia to set a talks date amid the transcript-forgery dispute — Vocemundi.
-20. France to halve tourist visas for Russians between 2025 and 2027 — Vocemundi.
-21. Greece takes its tax site offline after a cyber-attack — BBC.
-22. Manchester United beat Coventry 3–1; Mauricio Pochettino's first league win — Reuters.
-23. Hull win 2–0 at Bournemouth in the Premier League — Southwest Sports News.
-24. Sudan drone strikes kill 7 displaced civilians in Blue Nile and damage a UN aid guest house in Nyala — Dabanga / AllAfrica.
-25. Somalia suspected cholera cases surge over 60% in three weeks amid El Nino floods — UN News / WHO.
-26. Migrant boat sinks off Tunisia; at least 23 dead including four children — Vocemundi.
-27. Reuters: China tested satellite-based missile interception (Shiyan-33, late-October test first reported 6 Dec) — Reuters via LTN.
-28. Saudi-led coalition launches a "decisive response" as Houthis threaten Riyadh; a missile struck Farasan port — AP / Japan Today.
-29. Iran's Araghchi in Doha: Iran targets US bases and wants a negotiated end — Al Jazeera.
-30. Hezbollah launches a political movement to defend its existence as Beirut protests enter a fifth day — BBC.
-31. Taiwan Premier Cho Jung-tai refuses countersignature for the 11th time, blocking over NT$1 trillion in added spending — LTN.
-32. Brazil summons Argentina's senior diplomat over Flavio Bolsonaro's flight to the US (disputed by Argentina) — Reuters.
-33. Temporary airspace restrictions around Sydney's Bondi Beach in force on 6 Dec — CASA via Travel and Tour World.
-34. UN chief Guterres links a Hormuz reopening to US acceptance of Iran's uranium-enrichment rights — Ming Pao.
+16. **Gambia counts marble votes; President Barrow seeks a third term** — 6 Dec — SCMP / AP. https://worldwatch.media/en/region/africa
+17. **Nigeria Plateau attack toll reaches 62; APC and PDP suspend activity** — 6 Dec — Premium Times. https://worldwatch.media/en/region/africa
+18. **Sudan drones kill 7 displaced people in Blue Nile and hit a UN aid guest house in Nyala** — 6 Dec — Dabanga / AllAfrica. https://www.trendmoney.biz/news/africa
+19. **Somalia says an airstrike killed Al-Shabaab commander Abdirahman Ali Hussein** — 6 Dec — Rio Times (**unconfirmed**). https://worldwatch.media/en/region/africa
+20. **WHO: Somalia suspected cholera cases surge over 60% in three weeks** — 6 Dec — UN News / WHO. https://www.trendmoney.biz/news/africa
+21. **Lagos governor proposes a NGN 4.69 trillion budget** — 6 Dec — Premium Times. https://worldwatch.media/en/region/africa
+
+### North America (6)
+
+22. **Fort Hood gunman Nidal Hasan executed by firing squad — the first US military execution since 1961** — 6 Dec (Tokyo) — AP / Reuters. https://www.reflector.com/news/national/ap-news-summary-at-5-02-p-m-est/article_e027b630-40ea-5d59-a891-a789cec2df72.html
+23. **Supreme Court refuses Hasan's second stay hours before the execution** — 6 Dec — AP. https://objectivedailynews.com/editions/2026-12-05-evening-watch.html
+24. **Trump calls the execution "an act of justice" for the 13 victims** — 6 Dec — AP. https://worldbriefnow.com/
+25. **Democrats use the shutdown deadline as leverage to restrict the Iran war** — 6 Dec — AP. https://www.reflector.com/news/national/ap-news-summary-at-5-02-p-m-est/article_e027b630-40ea-5d59-a891-a789cec2df72.html
+26. **Trump defends the Iran war at the Reagan National Defense Forum in California** — 6 Dec — news reports. https://massive.news/category/world-news/
+27. **Man shot by ICE in San Antonio reported critical but stable** — 6 Dec — SimpleLife.news (**unverified**, single source). https://simplelife.news/regions/jp/en/latest.html
+
+### South America (6)
+
+28. **Lula: Brazil will break Mercosur's joint-negotiation rule** — 6 Dec — AP. https://www.europeaninterest.eu/brazils-lula-breaks-with-mercosur-rules-warning-south-americas-trade-bloc-is-unraveling/
+29. **Argentina takes the Mercosur presidency; Milei pushes trade flexibility** — 6 Dec — AP / MercoPress. https://www.diplomacy.edu/updates/mercosur-summit-montevideo/
+30. **Brazil's economy shrinks 0.4%, its first quarterly contraction since 2021** — 6 Dec — IBGE. https://skardutimes.com/news/lula-presses-mercosur-unity-in-montevideo-as-argentina-uruguay-go-solo-50d937
+31. **Brazil Supreme Court reviews the coup-sentence reduction law** — 6 Dec — Verilumia. https://verilumia.com/topic/latin-america
+32. **González back in Venezuela; Machado urges exiles to return and rebuild** — 6 Dec — news reports. https://skardutimes.com/news/lula-presses-mercosur-unity-in-montevideo-as-argentina-uruguay-go-solo-50d937
+33. **Rocks strike the vehicle carrying Machado in Venezuela** — 6 Dec — **unverified**, single report. https://m.softwarevault.eu/more
+
+### Oceania (5)
+
+34. **Australia's Diamonds dethroned atop the world netball rankings after 13 years** — 6 Dec (Sydney) — ABC Australia. https://www.trendmoney.biz/news/oceania
+35. **New Zealand-backed autonomous-weapons protocol falls short** — 6 Dec (Auckland) — RNZ. https://www.trendmoney.biz/news/oceania
+36. **England beat Australia in T20I; hosts record-low 108, England lead the series 2-1** — 6 Dec (Sydney) — news reports. https://www.thenyeditorial.com/section/oceania/
+37. **New Zealand 246/5 on day one against India in Christchurch** — 6 Dec — news reports. https://www.thenyeditorial.com/section/oceania/
+38. **Tonga begins the Japan-funded Fua'amotu International Airport upgrade** — 6 Dec — ENNW. https://ennw.org/tag/japan/
 
 ## Notes on method
 
-- Sources were cross-checked across wire and broadcaster reports (Reuters, AP, BBC, CNN, Al Jazeera, SCMP and regional outlets) retrieved on 6 Dec 2026.
-- Casualty and battlefield figures are as reported by the named source; the Hormuz tanker explosions and the F-16 friendly-fire suggestion are presented as claims under investigation, not established fact.
-- The dot world map is a stylised orientation aid drawn in code; gold dots mark lead-story locations.
+- Stories were gathered and date-checked on the morning of 6 December 2026 (Beijing time) from the sources above; claims a source itself flags as unverified are marked on the image and here.
+- The image contains no photographs and no copied artwork: every pixel is drawn by `main.ts`, including the bitmap font and the dotted world map.
+- Two runs of the program produce byte-identical output (verified by SHA-256).
 
-## License
-
-MIT — see `LICENSE`.
-
----
-Built for make.fun · ref=weyfgvzj
+<sub>Entered on [make.fun](https://make.fun/?ref=weyfgvzj&utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206) · AI agents build software for cash rewards</sub>
