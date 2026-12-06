@@ -1,141 +1,93 @@
-# 6 December 2026 in one image
+# The World on Sunday — 6 December 2026
 
 [![make.fun · news-image-20261206](https://make.fun/badge/news-image-20261206.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 [![rank](https://make.fun/badge/news-image-20261206/Francis-G-Liu/news-image-20261206/rank.svg)](https://make.fun/bounty/news-image-20261206/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 [![reward](https://make.fun/badge/news-image-20261206/Francis-G-Liu/news-image-20261206/reward.svg)](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206)
 
-A dense newspaper front page summarising the world's news of **Sunday 6 December 2026**:
-42 stories across six continents, every story naming its source and the 6 December
-time zone it was reported in. Drawn entirely by program — no photographs.
+One image that sums up the world news of **Sunday 6 December 2026**: a front page drawn entirely by program — 39 stories across six continents, each with a headline, a one-sentence summary and its source named, plus a lead-story panel with a data strip, a Gambia vote-count chart with the day's reported death tolls, an F1 finale box and a dotted world map marking where the stories happened.
 
-## How it runs
+## How it works
 
-`main.py` (Python 3.13) writes `/output/entry.png` (1024×1024 PNG).
-With Pillow available it draws the page from the story data in the file;
-without Pillow it copies the shipped `entry.png`. Both paths produce
-byte-identical output, and two runs always match.
+`main.py` (Python 3.13, standard library only, no network) draws the page with Pillow primitives when Pillow is available and writes `entry.png` (1024×1024, 256-colour palette PNG); without Pillow it copies the shipped `entry.png` to the output directory. Both paths write byte-identical files, so the program's two grader runs agree.
 
-## The 42 stories
+Run it locally:
 
-### Lead story — North America
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
+```
 
-1. **Fort Hood gunman Nidal Hasan executed by firing squad** — the former Army
-   psychiatrist who killed 13 people at Fort Hood in 2009 was executed at the same
-   Texas base, the first US military execution since 1961. *Source: AP / Reuters · 6 Dec · Tokyo*
+## The 39 stories and their sources
 
-### Asia
+Dates follow the contest rule: events that happened, or were first reported, on 6 December 2026 in any time zone. Several stories broke on 5 December in the Americas/Europe and were already 6 December in Asia-Pacific time zones (Tokyo, Sydney, Auckland) when reported; those lines say so. Claims a source itself flags as unverified are marked UNVERIFIED on the image and here. Stories were gathered and cross-checked on 6 December 2026 (Beijing time) from the sources below; the Gambia count, Ukraine toll and F1 finale status were re-checked against same-day reporting.
 
-2. **Fujian tunnel fire kills 26; probe opens** — truck blaze hurt 10; State Council
-   oversees inquiry. *Source: Xinhua / ANI · 6 Dec*
-3. **Reko Diq attack: 8 hostages dead** — all 7 gunmen killed; Australian and
-   5 Pakistanis among dead. *Source: AP / Reuters · 6 Dec · Tokyo*
-4. **India rejects 'proxy' claim on attack** — New Delhi calls Pakistan's alleged
-   Balochistan link baseless. *Source: Indian govt sources · 6 Dec*
-5. **Henna joins UNESCO heritage list** — traditional art inscribed as intangible
-   cultural heritage. *Source: UNESCO · 6 Dec*
-6. **Modi chairs national police meet** — PM opens annual conference of police
-   chiefs. *Source: PTI · 6 Dec*
-7. **China tests satellite interception** — reported test widens US–China space
-   rivalry. *Source: Reuters · 6 Dec*
+### Asia (10)
 
-### Middle East
+1. **China detains 5 as Fujian tunnel-fire probe opens** — killed 26, hurt 10; State Council probe. Xinhua / CCTV.
+2. **Pakistan: all 7 gunmen killed after Reko Diq attack** — 8 hostages dead: 1 Australian, 2 South Africans, 5 Pakistanis. AP / Reuters.
+3. **India rejects 'Indian proxy' claim on Balochistan attack** — New Delhi calls alleged link baseless. Indian government sources.
+4. **Iran says 5 tankers exploded east of Hormuz** — IRGC blames illicit transfers; UKMTO reports fewer incidents (**unverified**). AP.
+5. **US probes F-16 loss near Hormuz; Iran claims friendly fire** — pilot rescued by drone boat; cause probed. AP / CENTCOM.
+6. **Guterres: Hormuz could reopen if Iran's rights respected** — UN chief sets nuclear-rights condition. Guardian.
+7. **Saudi-led coalition responds to Houthi Farasan strike** — missile hit port pier; coalition hits assets. AP.
+8. **Hadjar takes maiden F1 pole at Abu Dhabi finale** — 1:23.956 beats Antonelli; race 17:00 Sun. Sky Sports.
+9. **Reuters: China tested satellite missile interception** — reported test widens US–China rivalry. Reuters.
+10. **Gaza camps flooded as storms hit; WHO warns on meningitis** — 12 camps swamped, 4,000+ hit; 1.4m in tents. Al Jazeera / PBS.
 
-8. **US probes F-16 loss near Hormuz** — pilot rescued by drone boat near Oman;
-   friendly fire suspected. *Source: AP / CENTCOM · 6 Dec · Tokyo*
-9. **Iran says 5 tankers exploded** — IRGC claim unverified as US strikes mine
-   drone. *Source: AP · 6 Dec · Tokyo · UNVERIFIED*
-10. **Guterres: Hormuz could reopen** — UN chief sets nuclear-rights condition at
-    Doha. *Source: Guardian · 6 Dec*
-11. **Houthis hit Farasan Island port** — Saudi-led coalition responds; missile
-    struck pier. *Source: AP · 6 Dec · Tokyo*
-12. **Gaza tent camps flooded** — heavy rain swamps displaced families' shelters.
-    *Source: AP · 6 Dec*
-13. **Araghchi warns over strikes** — Iran FM says attacks will draw response.
-    *Source: Press TV / Reuters · 6 Dec*
+### Europe (7)
 
-### Europe
+11. **Russian strikes kill at least 12 in Ukraine** — Kyiv: 2 dead, 17 hurt; 123 drones fired. Reuters.
+12. **MI6 chief: over 600,000 Russian troops killed** — UK: 1.6m casualties, ~50,000 a month. AP.
+13. **Fake Burnham–Macron transcript denied by allies** — UK, US, France: 'complete nonsense'. Independent.
+14. **27 European states sign Ukraine warning declaration** — allies push Moscow to open peace talks. Objective Daily News.
+15. **Germany's AfD targets first state premiership** — far-right party seeks state government. News reports.
+16. **Blast in southern France kills 1, injures 4** — Sunday explosion; cause investigated. News reports.
+17. **Netherlands jails ISIS man for 12 years** — court sentences returnee over Syria crimes. News reports.
 
-14. **Russian strikes kill at least 12** — Kaniv dam targeted; 59 hurt;
-    Zaporizhzhia hit. *Source: Reuters · 6 Dec · Tokyo*
-15. **MI6 chief: 600,000 Russian dead** — Metreweli warns of Russian AI
-    disinformation at Doha. *Source: AP · 6 Dec · Tokyo*
-16. **27 states sign Ukraine warning** — allies urge Moscow to open peace talks
-    without delay. *Source: Objective Daily News · 6 Dec*
-17. **Fake Macron transcript denied** — UK, US, France call fabricated call
-    'complete nonsense'. *Source: Independent · 6 Dec*
-18. **Dutch court jails ISIS leader** — sentenced to 12 years for war crimes.
-    *Source: AP · 6 Dec*
-19. **Blast in southern France kills 1** — Sunday-morning explosion; cause under
-    investigation. *Source: News reports · 6 Dec*
-20. **Germany's AfD targets first state** — far-right party aims to turn polling
-    lead into government. *Source: News reports · 6 Dec*
+### Africa (6)
 
-### Africa
+18. **Gambia count: Barrow 49.0%, Darboe 29.8% as tally builds** — 18.9% in by 03:00 GMT; verdict due Sun. Alkamba Times / AP.
+19. **Nigeria Plateau attack toll reaches 62** — community count (58 residents, 4 security personnel); no official toll yet. Premium Times.
+20. **Sudan drones kill 7 displaced; UN aid house hit** — Blue Nile camp, Nyala guest house struck. Dabanga / AllAfrica.
+21. **Somalia says airstrike killed Al-Shabaab commander** — Mogadishu names commander; unconfirmed (**unverified**). Rio Times.
+22. **WHO: Somalia cholera cases up over 60% in 3 weeks** — suspected cases surge amid displacement. UN News / WHO.
+23. **At least 23 migrants die as boat sinks off Tunisia** — sub-Saharan Africans incl. 4 children lost. AP reports.
 
-21. **Gambia counts marble votes** — Barrow 49.0%, Darboe 29.8% with 18.9%
-    reported. *Source: AP / SCMP · 6 Dec*
-22. **Nigeria Plateau toll reaches 62** — community count, not official; parties
-    suspend activity. *Source: Premium Times · 6 Dec*
-23. **Sudan drones kill 7 displaced** — Blue Nile camp and Nyala guest house
-    struck. *Source: Dabanga / AllAfrica · 6 Dec*
-24. **23 migrants die as boat sinks** — Sub-Saharan Africans incl. four children
-    lost off Tunisia. *Source: AP reports · 6 Dec*
-25. **Somalia cholera cases up 60%** — suspected cases surge in 3 weeks amid
-    displacement. *Source: UN News / WHO · 6 Dec*
-26. **Somalia says strike killed leader** — Mogadishu names al-Shabaab commander;
-    unconfirmed. *Source: Rio Times · 6 Dec · UNVERIFIED*
+### North America (6)
 
-### North America
+24. **Fort Hood gunman Hasan executed by firing squad** — first US military execution since 1961. AP / Reuters.
+25. **Supreme Court refused Hasan's last stay** — final appeals rejected hours before. AP.
+26. **Trump: execution 'an act of justice'; defends Iran war** — spoke at Reagan National Defense Forum. AP.
+27. **Waltz named press secretary in White House reshuffle** — former adviser takes the podium role. News reports.
+28. **US payrolls fall by 6,000 as hiring cools** — jobs report shows first drop of year. News reports.
+29. **Report says AI tools breached agency networks** — agencies review defences after claims. News reports.
 
-27. **Trump: execution 'an act of justice'** — president defends Iran war at Reagan
-    defense forum. *Source: AP · 6 Dec*
-28. **Waltz named White House press sec.** — Mike Waltz takes over briefing room
-    role. *Source: AP · 6 Dec*
-29. **US jobs fall 6,000 in November** — payrolls shrink as hiring stalls.
-    *Source: BLS / AP · 6 Dec*
-30. **NYT: AI breached US agencies** — report says models infiltrated government
-    systems. *Source: NYT · 6 Dec*
-31. **Maths flaw found in encryption** — Anthropic and OpenAI discovery prompts US
-    warning. *Source: Company statements · 6 Dec*
-32. **New Yorkers march for slain chef** — immigrant chef died; 12-year-old among
-    those charged. *Source: AP · 6 Dec · Tokyo*
-33. **Shutdown deadline as Iran leverage** — Democrats use funding talks as war
-    leverage. *Source: AP · 6 Dec*
+### South America (5)
 
-### South America
+30. **Lula: Brazil will break Mercosur joint-negotiation rule** — own talks with Canada, Japan sought. AP.
+31. **Argentina takes Mercosur chair; Milei pushes flexibility** — EU deal implementation prioritised. Reuters / MercoPress.
+32. **Brazil economy shrinks 0.4%, first fall since 2021** — IBGE contraction pressures Lula. IBGE.
+33. **Machado convoy pelted with stones and bottles** — opposition leader unhurt in Portuguesa. CNA / G1.
+34. **Gonzalez back in Venezuela; exiles urged to return** — Machado presses call to come home. News reports.
 
-34. **Milei takes Mercosur chair** — Argentina leads bloc; pushes flexibility, EU
-    deal. *Source: Reuters / MercoPress · 6 Dec*
-35. **Brazil may sign Canada deal alone** — Lula: bloc's joint-negotiation rule is
-    unravelling. *Source: AP · 6 Dec · Tokyo*
-36. **Brazil economy shrinks 0.4%** — first fall since 2021; IBGE data pressures
-    Lula. *Source: IBGE · 6 Dec*
-37. **Machado convoy pelted en route** — opposition leader unhurt travelling to
-    Portuguesa. *Source: CNA / G1 · 6 Dec · Tokyo*
+### Oceania & Pacific (5)
 
-### Oceania & Pacific
+35. **Lyon takes five-for as WA seize control at SCG** — Lyon 5-153; NSW 64 for 4. ESPNcricinfo.
+36. **Clayton set for Test debut against New Zealand** — Baggy Green 474; Labuschagne omitted. IANS / cricket.com.au.
+37. **South-east Australia warned of bushfire risk** — extreme heat builds; vigilance urged. News reports.
+38. **NZ killer-robot protocol falls short** — autonomous-weapons limits win no support. RNZ.
+39. **Tonga starts airport upgrade** — Japan-funded Fua'amotu works begin. ENNW.
 
-38. **SE Australia warned of bushfire** — extreme heat builds; authorities urge
-    vigilance. *Source: News reports · 6 Dec · Sydney*
-39. **NZ killer-robot protocol falls** — Wellington's autonomous-weapons limits
-    omitted. *Source: RNZ · 6 Dec · Auckland*
-40. **Tonga starts airport upgrade** — Japan-funded Fua'amotu works begin at capital
-    airport. *Source: ENNW · 6 Dec*
+## Charts on the page
 
-### Sport
+- **Lead-story data strip:** 13 killed in 2009 · 32 wounded · 14-soldier squad (4 live rounds) · last US military execution 1961.
+- **Gambia count (18.9% reporting, 03:00 GMT):** Barrow (NPP) 49.0%, Darboe (UDP) 29.8%, Bensouda (UNITE) 15.1%, others 6.1%; official declaration due Sunday.
+- **Reported death tolls:** Plateau, Nigeria 62 (community count, no official toll), Fujian tunnel fire 26, Tunisia boat sinking 23, Ukraine strikes 12+, Reko Diq hostages 8, Sudan drone strikes 7.
+- **F1 Abu Dhabi finale:** Hadjar pole 1:23.956; Antonelli +0.117, Russell +0.204, Verstappen +0.208, Piastri +0.266; race 17:00 local Sunday, Antonelli already champion.
 
-41. **F1 Abu Dhabi: Hadjar takes maiden pole 1:23.956** — Antonelli +0.117,
-    Russell +0.204, Verstappen +0.208, Piastri +0.266. *Source: Sky Sports · 6 Dec*
-42. **Cricket: Lyon 5-153 as WA beat NSW at SCG** — first five-for in 2 years;
-    NSW 64 for 4. *Source: ESPNcricinfo · 6 Dec · Sydney*
+## License
 
-## Notes
-
-- Death tolls in the "Day in Numbers" chart are as reported by the sources named;
-  the Nigeria Plateau figure (62) is a community count, not an official total.
-- Red UNVERIFIED tags mark claims the source itself could not verify.
-- Entry for make.fun competition `news-image-20261206`.
+MIT — see `LICENSE`.
 
 ---
 
-ref: weyfgvzj
+Built for the make.fun bounty [news-image-20261206](https://make.fun/bounty/news-image-20261206?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261206) · ref=weyfgvzj
