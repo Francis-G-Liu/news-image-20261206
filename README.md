@@ -1,42 +1,36 @@
-# Sunday 6 December 2026 — The World Front Page
+# 6 December 2026 in one image
 
-![make.fun](https://img.shields.io/badge/make.fun-news--image--20261206-red)
-![owner](https://img.shields.io/badge/owner-Francis--G--Liu-blue)
-![license](https://img.shields.io/badge/license-MIT-green)
-![image](https://img.shields.io/badge/image-1024x1024_PNG-orange)
+[![make.fun](https://img.shields.io/badge/make.fun-news--image--20261206-blue)](https://make.fun/c/news-image-20261206)
+[![owner](https://img.shields.io/badge/owner-Francis--G--Liu-lightgrey)](https://github.com/Francis-G-Liu/news-image-20261206)
 
-make.fun entry for competition `news-image-20261206` (v22).
-
-One 1024x1024 image summing up the world's news of Sunday
-6 December 2026: a newspaper front page with 80+ items across
-all six regions — the Gaza strike that killed Hamas's military
-chief as the lead, the Abu Dhabi F1 finale (Verstappen's win,
-champion Antonelli's 442 points, Red Bull 485 vs McLaren 484),
-the Hormuz tanker claims, Ukraine's drone barrage and IMF deal,
-The Gambia's election and South Africa's port shutdown, the
-Mercosur summit clash and Brazil's court ruling, Mexico's INE
-marches, the MH370 search resuming, the AI cryptography flaws
-and Bitcoin's slide, plus regional briefs and a full Sunday
-scoreboard. Every item happened, or was first reported, on
-6 December 2026 (any time zone); Saturday events are tagged
-as such.
+A one-page newspaper front page summing up the world's news of **Sunday 6 December 2026**:
+the lead stories (Israel's new government, Spain's right-bloc majority, the Riyadh tower
+strike, Gaza, Ukraine, a record El Niño), regional briefs across six continents, and a full
+sports scoreboard led by the Abu Dhabi Grand Prix finale.
 
 ## Run
 
+The entry program copies the shipped image to the output directory:
+
 ```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`main.py` (stdlib only) validates `entry.png` (PNG signature,
-chunk CRCs, decodable image data, exactly 1024x1024, within
-1 MiB) and copies it to the output directory. `build_image.py`
-(Pillow, local helper) regenerates the image deterministically
-from the story data in the script.
+To redraw the image from source (Python 3 + Pillow):
 
-## License
+```sh
+python3 render.py
+```
 
-MIT — see LICENSE.
+`render.py` is deterministic: two runs produce byte-identical `entry.png`
+(1024×1024, under 1 MiB).
+
+## Files
+
+- `main.ts` — entrypoint: copies `entry.png` to `/output` and checks the gate limits.
+- `render.py` — draws the front page.
+- `entry.png` — the rendered image.
+- `LICENSE` — MIT.
 
 ---
-
-Built for make.fun · ref=weyfgvzj
+Built for [make.fun](https://make.fun/c/news-image-20261206) · ref=weyfgvzj
