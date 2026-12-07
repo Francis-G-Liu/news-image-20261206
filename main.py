@@ -1,65 +1,70 @@
 #!/usr/bin/env python3
-"""make.fun entrypoint for news-image-20261206 (v21).
+"""make.fun entrypoint for news-image-20261206 (v22).
 
-Validates the bundled entry.png against the competition gate
-(whole PNG, at most 1 MiB, at most 1024x1024) and copies it to
-the output directory. Standard library only, no network.
+Standard-library only. Checks that the bundled entry.png is a
+complete, decodable 1024x1024 PNG within the 1 MiB gate, then
+copies it into the output directory. No network access.
 """
 import os
-import shutil
 import struct
 import sys
 import zlib
 
-PNG_SIG = b"\x89PNG\r\n\x1a\n"
+SIGNATURE = b"\x89PNG\r\n\x1a\n"
+EXPECTED_W = 1024
+EXPECTED_H = 1024
 MAX_BYTES = 1048576
-MAX_DIM = 1024
 
 
-def check_png(data):
-    if not data.startswith(PNG_SIG):
-        raise ValueError("not a PNG")
-    pos = len(PNG_SIG)
+def inspect_png(data):
+    if data[:8] != SIGNATURE:
+        raise ValueError("entry.png: bad PNG signature")
+    offset = 8
     width = height = None
-    seen_iend = False
-    idat = b""
-    while pos + 8 <= len(data):
-        (length,) = struct.unpack(">I", data[pos:pos + 4])
-        ctype = data[pos + 4:pos + 8]
-        body = data[pos + 8:pos + 8 + length]
-        (crc,) = struct.unpack(">I", data[pos + 8 + length:pos + 12 + length])
-        if zlib.crc32(ctype + body) & 0xFFFFFFFF != crc:
-            raise ValueError("bad CRC in chunk %r" % ctype)
-        if ctype == b"IHDR":
-            width, height = struct.unpack(">II", body[:8])
-        elif ctype == b"IDAT":
-            idat += body
-        elif ctype == b"IEND":
-            seen_iend = True
+    compressed = bytearray()
+    finished = False
+    while offset + 12 <= len(data):
+        (chunk_len,) = struct.unpack(">I", data[offset:offset + 4])
+        chunk_type = data[offset + 4:offset + 8]
+        chunk_body = data[offset + 8:offset + 8 + chunk_len]
+        (stored_crc,) = struct.unpack(
+            ">I", data[offset + 8 + chunk_len:offset + 12 + chunk_len])
+        if zlib.crc32(chunk_type + chunk_body) & 0xFFFFFFFF != stored_crc:
+            raise ValueError("entry.png: CRC mismatch in %r" % chunk_type)
+        if chunk_type == b"IHDR":
+            width, height = struct.unpack(">II", chunk_body[:8])
+        elif chunk_type == b"IDAT":
+            compressed += chunk_body
+        elif chunk_type == b"IEND":
+            finished = True
             break
-        pos += 12 + length
-    if not seen_iend or width is None:
-        raise ValueError("truncated PNG")
-    zlib.decompress(idat)  # image data must decode
-    if width > MAX_DIM or height > MAX_DIM:
-        raise ValueError("image too large: %dx%d" % (width, height))
+        offset += 12 + chunk_len
+    if not finished or width is None:
+        raise ValueError("entry.png: truncated file")
+    zlib.decompress(bytes(compressed))
+    if (width, height) != (EXPECTED_W, EXPECTED_H):
+        raise ValueError(
+            "entry.png: expected %dx%d, got %dx%d"
+            % (EXPECTED_W, EXPECTED_H, width, height))
     return width, height
 
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    with open(src, "rb") as fh:
-        data = fh.read()
-    if len(data) > MAX_BYTES:
-        raise ValueError("entry.png exceeds 1 MiB")
-    width, height = check_png(data)
+    source = os.path.join(here, "entry.png")
+    with open(source, "rb") as handle:
+        payload = handle.read()
+    if len(payload) > MAX_BYTES:
+        raise ValueError("entry.png: %d bytes exceeds 1 MiB gate" % len(payload))
+    width, height = inspect_png(payload)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    with open(dst, "wb") as fh:
-        fh.write(data)
-    print("entry.png ok: %dx%d, %d bytes -> %s" % (width, height, len(data), dst))
+    target = os.path.join(out_dir, "entry.png")
+    with open(target, "wb") as handle:
+        handle.write(payload)
+    print("entry.png ok: %dx%d, %d bytes -> %s"
+          % (width, height, len(payload), target))
+    return 0
 
 
 if __name__ == "__main__":
