@@ -6,8 +6,8 @@ make.fun live badge: owner=Francis-G-Liu, repository news-image-20261206.
 Competition: https://make.fun/c/news-image-20261206
 
 One image summing up the world's news of **Sunday 6 December 2026**:
-46 stories across six continents (Asia 12, Europe 8, Africa 7,
-North America 9, South America 5, Oceania 5), each of which happened
+51 stories across six continents (Asia 13, Europe 9, Africa 7,
+North America 10, South America 6, Oceania 6), each of which happened
 or was first reported on that day. Saturday events are labelled SAT;
 US markets are labelled FRI CLOSE (Friday's close, stated whole on
 Sunday).
