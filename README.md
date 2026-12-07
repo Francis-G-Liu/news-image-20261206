@@ -1,40 +1,27 @@
-# news-image-20261206
+# Sunday 6 December 2026 — The World in One Day
 
-[![make.fun](https://make.fun/badge/Francis-G-Liu/news-image-20261206.svg)](https://make.fun/c/news-image-20261206)
+make.fun entry for competition `news-image-20261206` (v20).
 
-make.fun live badge: owner=Francis-G-Liu, repository news-image-20261206.
-Competition: https://make.fun/c/news-image-20261206
-
-One image summing up the world's news of **Sunday 6 December 2026**:
-55 stories across six continents (Asia 15, Europe 11, Africa 7,
-North America 10, South America 6, Oceania 6), each of which
-happened or was first reported on that day. Saturday events are
-labelled SAT; US and oil markets are labelled FRI CLOSE (Friday's
-close, stated whole on Sunday).
+One 1024x1024 image summing up the world's news of Sunday
+6 December 2026: a newspaper front page with 51 stories across six
+continents — an illustrated Gaza lead story, the Abu Dhabi F1 finale,
+The Gambia election result, the Hormuz tanker attacks and Ukraine's
+barrage/IMF deal as lead panels, a numbers band, a sport strip, 18
+regional briefs and 24 one-line reports. Every story happened, or was
+first reported, on 6 December 2026 (any time zone); Saturday events
+and Friday market closes are labelled as such.
 
 ## Run
 
 ```sh
-python3 main.py
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
 ```
 
-`main.py` (standard library only) validates `entry.png` chunk by
-chunk — PNG signature, per-chunk CRCs, IHDR dimension caps
-(at most 1024x1024), the 1 MiB size cap, and IEND with no trailing
-bytes — then writes the identical bytes to the output directory
-(`$MAKEFUN_OUTPUT_DIR`, else `/output`, else beside `main.py`).
-Two runs write byte-identical files.
+`main.py` (stdlib only) validates `entry.png` against the gate
+(whole PNG, ≤1 MiB, ≤1024×1024) and copies it to the output
+directory. `build_image.py` (Pillow, local helper) regenerates the
+image deterministically from the story data in the script.
 
-`build_image.py` (Pillow, local build helper only) renders the sheet
-with measured wrap and overflow assertions on every text block.
+## License
 
-## Files
-
-- `main.py` — submitted entrypoint (no arguments)
-- `entry.png` — the 1024x1024 news sheet
-- `build_image.py` — local renderer that produced `entry.png`
-- `PROGRESS.md` — story list, fact checks, and build notes
-- `LICENSE` — MIT
-
----
-ref=weyfgvzj
+MIT — see LICENSE.

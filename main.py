@@ -1,91 +1,75 @@
 #!/usr/bin/env python3
-"""Entrypoint for the Sunday 6 December 2026 news-sheet entry.
+"""news-image-20261206 v20 entry program (Python 3.13, stdlib only).
 
-The finished sheet travels with the repository as entry.png. At run
-time this script proves the file is a complete PNG inside the
-competition limits (no wider or taller than 1024 pixels, no larger
-than 1 MiB) and then copies those exact bytes to the output folder,
-so back-to-back runs always agree byte for byte.
+The repository holds the finished front-page image; this program
+checks it against the competition gate (whole PNG, at most 1 MiB,
+at most 1024x1024) and copies the identical bytes to the output
+directory, so both grader runs write the same file.
 """
-
 import os
 import struct
 import sys
 import zlib
+from pathlib import Path
 
-SIGNATURE = b"\x89PNG\r\n\x1a\n"
-BYTE_CAP = 1024 * 1024
-PIXEL_CAP = 1024
-
-
-class BadPicture(Exception):
-    pass
+MAX_BYTES = 1048576
+MAX_W = 1024
+MAX_H = 1024
+PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
 
-def inspect_png(blob):
-    """Return (width, height) or raise BadPicture with the reason."""
-    if len(blob) > BYTE_CAP:
-        raise BadPicture(f"{len(blob)} bytes, over the 1 MiB cap")
-    if blob[:8] != SIGNATURE:
-        raise BadPicture("first eight bytes are not the PNG signature")
-
+def check_png(data):
+    """Return a list of gate problems found in the PNG bytes."""
+    problems = []
+    if len(data) > MAX_BYTES:
+        problems.append(f"entry.png is {len(data)} bytes (max {MAX_BYTES})")
+    if not data.startswith(PNG_SIG):
+        return problems + ["entry.png does not start with the PNG signature"]
+    pos = len(PNG_SIG)
     width = height = None
-    cursor = 8
-    while True:
-        if cursor + 8 > len(blob):
-            raise BadPicture("file ends inside a chunk header")
-        size = struct.unpack(">I", blob[cursor:cursor + 4])[0]
-        kind = blob[cursor + 4:cursor + 8]
-        stop = cursor + 8 + size + 4
-        if stop > len(blob):
-            raise BadPicture(f"chunk {kind.decode('latin1')} overruns the file")
-        body = blob[cursor + 8:cursor + 8 + size]
-        stored_crc = struct.unpack(">I", blob[cursor + 8 + size:stop])[0]
-        if zlib.crc32(kind + body) & 0xFFFFFFFF != stored_crc:
-            raise BadPicture(f"CRC mismatch in chunk {kind.decode('latin1')}")
-        if kind == b"IHDR":
-            if width is not None:
-                raise BadPicture("second IHDR chunk")
-            width, height = struct.unpack(">II", body[:8])
-            if not (1 <= width <= PIXEL_CAP and 1 <= height <= PIXEL_CAP):
-                raise BadPicture(f"IHDR says {width}x{height}, outside 1..1024")
-        cursor = stop
-        if kind == b"IEND":
+    seen_iend = False
+    while pos + 8 <= len(data):
+        (length,) = struct.unpack(">I", data[pos:pos + 4])
+        ctype = data[pos + 4:pos + 8]
+        end = pos + 8 + length + 4
+        if end > len(data):
+            problems.append(f"chunk {ctype!r} runs past the end of the file")
             break
-
+        body = data[pos + 8:pos + 8 + length]
+        (crc_stored,) = struct.unpack(">I", data[pos + 8 + length:end])
+        if zlib.crc32(ctype + body) & 0xFFFFFFFF != crc_stored:
+            problems.append(f"chunk {ctype!r} has a bad CRC")
+        if ctype == b"IHDR" and length >= 8:
+            width, height = struct.unpack(">II", body[:8])
+        if ctype == b"IEND":
+            seen_iend = True
+            if end != len(data):
+                problems.append("bytes follow the IEND chunk")
+            break
+        pos = end
+    if not seen_iend:
+        problems.append("no IEND chunk")
     if width is None:
-        raise BadPicture("no IHDR chunk found")
-    if cursor != len(blob):
-        raise BadPicture("extra bytes trail after IEND")
-    return width, height
+        problems.append("no IHDR chunk")
+    elif not (1 <= width <= MAX_W and 1 <= height <= MAX_H):
+        problems.append(f"image is {width}x{height} (max {MAX_W}x{MAX_H})")
+    return problems
 
 
-def pick_output_folder():
-    named = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if named:
-        return named
-    if os.path.isdir("/output"):
-        return "/output"
-    return os.path.dirname(os.path.abspath(__file__))
-
-
-def run():
-    folder = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(folder, "entry.png"), "rb") as handle:
-        blob = handle.read()
-    try:
-        width, height = inspect_png(blob)
-    except BadPicture as problem:
-        print(f"entry.png refused: {problem}", file=sys.stderr)
+def main():
+    here = Path(__file__).resolve().parent
+    data = (here / "entry.png").read_bytes()
+    problems = check_png(data)
+    if problems:
+        for p in problems:
+            print(f"gate: {p}", file=sys.stderr)
         return 1
-    out_folder = pick_output_folder()
-    os.makedirs(out_folder, exist_ok=True)
-    destination = os.path.join(out_folder, "entry.png")
-    with open(destination, "wb") as handle:
-        handle.write(blob)
-    print(f"entry.png {width}x{height}, {len(blob)} bytes -> {destination}")
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "entry.png").write_bytes(data)
+    print(f"wrote entry.png ({len(data)} bytes)")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(run())
+    raise SystemExit(main())

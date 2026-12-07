@@ -1,382 +1,290 @@
 #!/usr/bin/env python3
-"""Draw the Sunday 6 December 2026 news sheet (local build helper).
+"""Build entry.png for news-image-20261206 v20 (local helper, Pillow).
 
-Layout, top to bottom: navy masthead naming the day, three lead
-panels (the Abu Dhabi finale wide, Gaza and Gambia beside it), an
-eight-figure numbers band, a continent legend, then a 4x13 grid of
-52 short cards running Asia to Oceania. Every headline and summary
-is wrapped by measured pixel width and asserted to fit its card, so
-an overlong story stops the build instead of printing garbled.
-The PNG carries no timestamp or random element: identical inputs
-give identical bytes.
+Clean newspaper front page for Sunday 6 December 2026: masthead,
+illustrated lead panels, numbers band, sport strip, 18 regional
+briefs and a 24-line "also on Sunday" list. 51 stories in all.
+Deterministic: same data -> same PNG bytes.
 """
-
 from PIL import Image, ImageDraw, ImageFont
 
-SIDE = 1024
-EDGE = 12
-GAP = 5
+W = H = 1024
+BG = (247, 243, 234)
+INK = (20, 24, 29)
+MUT = (92, 98, 106)
+NAVY = (18, 42, 74)
+RED = (176, 42, 32)
+CREAM = (252, 249, 242)
+RULE = (196, 188, 172)
+BODY = (52, 58, 66)
+SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-PAPER = (248, 244, 236)
-INK = (22, 26, 34)
-GREY = (94, 100, 110)
-BODY = (56, 62, 72)
-NAVY = (20, 38, 63)
-GOLD = (202, 164, 42)
-WHITE = (255, 255, 255)
-LINE = (216, 210, 196)
-PALE = (206, 215, 229)
-
-ACCENT = {
-    "ASIA": (176, 62, 44),
-    "EUROPE": (44, 92, 160),
-    "AFRICA": (172, 122, 28),
-    "N. AMERICA": (28, 120, 76),
-    "S. AMERICA": (120, 60, 150),
-    "OCEANIA": (20, 126, 136),
+REGIONS = {
+    "ASIA": (190, 60, 44),
+    "EUROPE": (38, 92, 160),
+    "AFRICA": (196, 124, 22),
+    "N. AMERICA": (36, 128, 86),
+    "S. AMERICA": (128, 66, 160),
+    "OCEANIA": (20, 130, 140),
 }
 
-FONT_FOLDER = "/usr/share/fonts/truetype/noto/"
+img = Image.new("RGB", (W, H), BG)
+d = ImageDraw.Draw(img)
 
 
-def font_file(name, size):
-    return ImageFont.truetype(FONT_FOLDER + name, size)
+def F(path, size):
+    return ImageFont.truetype(path, size)
 
 
-def display(size):
-    return font_file("NotoSerif-Black.ttf", size)
+def tw(text, font):
+    return d.textlength(text, font=font)
 
 
-def serif(size):
-    return font_file("NotoSerif-Bold.ttf", size)
-
-
-def head(size):
-    return font_file("NotoSans-CondensedBold.ttf", size)
-
-
-def text_font(size):
-    return font_file("NotoSans-Condensed.ttf", size)
-
-
-def break_lines(draw, words, font, limit):
-    lines, running = [], ""
-    for word in words.split():
-        trial = word if not running else running + " " + word
-        if draw.textlength(trial, font=font) <= limit:
-            running = trial
+def wrap(text, font, width):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        t = (cur + " " + w).strip()
+        if tw(t, font) <= width or not cur:
+            cur = t
         else:
-            if running:
-                lines.append(running)
-            running = word
-    if running:
-        lines.append(running)
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
     return lines
 
 
-def put_text(draw, words, font, x, y, limit, step, colour, most, tag):
-    lines = break_lines(draw, words, font, limit)
-    assert len(lines) <= most, f"{tag} needs {len(lines)} lines: {words!r}"
-    for line in lines:
-        draw.text((x, y), line, font=font, fill=colour)
-        y += step
+def text_block(x, y, text, font, width, fill=INK, lh=None, max_lines=None):
+    lh = lh or int(font.size * 1.22)
+    lines = wrap(text, font, width)
+    if max_lines:
+        assert len(lines) <= max_lines, f"overflow {len(lines)}>{max_lines}: {text[:70]}"
+    for ln in lines:
+        d.text((x, y), ln, font=font, fill=fill)
+        y += lh
     return y
 
 
-# Stories: (continent, place line, headline, summary). Each happened
-# or was first reported on Sunday 6 December 2026 in some time zone.
-# Saturday items say SAT in the place line; market closes say FRI.
+def panel(x, y, w, h):
+    d.rounded_rectangle([x, y, x + w, y + h], 6, fill=CREAM, outline=RULE, width=1)
 
-CARDS = [
-    ("ASIA", "RIYADH, SAUDI ARABIA", "Drone strikes Faisaliah Tower",
-     "Houthi drone hit the landmark's east face Sunday after Saturday's threat. No one hurt; damage limited."),
-    ("ASIA", "BEIRUT, LEBANON", "Airport highway shut a sixth day",
-     "Hezbollah supporters blocked the airport road Sunday; 80+ troops and police hurt in six days of unrest."),
-    ("ASIA", "JERUSALEM, ISRAEL", "Eisenkot: I can form a government",
-     "Told President Herzog Sunday he can replace Netanyahu; confidence vote expected within days."),
-    ("ASIA", "FUJAIRAH / STRAIT OF HORMUZ", "Six tanker attacks off UAE in 48h",
-     "Marisks counted six late Sunday; India's Desh Viraat hit Saturday. Iran claimed five hits, unconfirmed."),
-    ("ASIA", "CENTCOM / HORMUZ", "US jet's targeting downed F-16",
-     "CENTCOM Sunday blamed 'incorrect targeting' by a US aircraft for Friday's ejection. Pilot safe."),
-    ("ASIA", "ALEPPO, SYRIA", "Turkish power line to Aleppo opens",
-     "Up to 500MW more from Turkey's grid, ministers said Sunday; Aleppo nears 20 hours of power a day."),
-    ("ASIA", "BALOCHISTAN, PAKISTAN", "Two-ton bomb hits Reko Diq mine",
-     "Minister Sunday: 2,000kg bomb Saturday killed foreign workers; 23 seized, 19 freed. Work halted."),
-    ("ASIA", "STOCKHOLM / BEIJING", "China arms firms back to growth",
-     "SIPRI Sunday: eight Chinese makers +3.2% to $98bn in 2025, still trailing Japan and Korea gains."),
-    ("ASIA", "JAVA SEA, INDONESIA", "M5.6 quake deep under Java Sea",
-     "598km down, 198km NNE of Bangkalan at 06:03 UTC Sunday; USGS expected little damage."),
-    ("ASIA", "S. INDIAN OCEAN", "MH370 hunt resumes, 12 years on",
-     "Ocean Infinity sailed Sunday on 'no find, no fee' terms ($70m if found), ~7,500 sq km."),
-    ("ASIA", "SINGAPORE / HONG KONG", "StanChart switches banking back on",
-     "Precautionary halt hit Asia and Africa Sunday; most mobile banking restored the same day."),
-    ("ASIA", "TAIPEI, TAIWAN", "Taiwan joins US AI-server probe",
-     "Ministry late Sunday: aiding US probe into AI servers allegedly routed to China via third countries."),
-    ("ASIA", "GULF MARKETS - SUNDAY", "Gulf shares slip as hostilities weigh",
-     "Most Gulf markets fell Sunday; Saudi -0.3%. Brent had closed Friday at $91.63, -1.4% (FRI)."),
-    ("EUROPE", "KYIV / ZAPORIZHZHIA", "Barrage kills 12 across Ukraine",
-     "123 drones, 25 missiles into Saturday; Kaniv dam targeted. Zaporizhzhia wounded put at 29-40."),
-    ("EUROPE", "KYIV, UKRAINE", "Zelenskiy presses US to shift tactics",
-     "Newsmax Sunday: Russia, stalled on the ground, now hits infrastructure; send air defence, sanctions."),
-    ("EUROPE", "KYIV / WASHINGTON", "IMF staff deal on $8.1bn for Ukraine",
-     "Fund said Sunday reviews two and three of the four-year programme are agreed at staff level."),
-    ("EUROPE", "VILNIUS / PARIS", "France and Baltics urge ceasefire",
-     "Ministers Sunday demanded a full ceasefire and a European seat at talks. No Kaliningrad blockade."),
-    ("EUROPE", "BRUSSELS, EU", "Budget fight clouds Ukraine aid",
-     "2028-34 talks: Greece resists farm cuts, Austria calls the total too high, summit ahead."),
-    ("EUROPE", "PARIS, FRANCE", "Poll puts Le Pen ahead in France",
-     "Toluna Harris Sunday: Le Pen 31-33%, Melenchon second, Lisnard 16-18%. First round 18 April."),
-    ("EUROPE", "ROME, ITALY", "Meloni hosts Le Pen in Rome",
-     "First one-to-one in a decade Sunday; Le Pen spoke at the Atreju rally with 2027 in view."),
-    ("EUROPE", "FRANKFURT, ECB", "Moulin hints at December ECB rise",
-     "Governing council member Sunday: a hike this month will probably be needed; inflation 3.7%."),
-    ("EUROPE", "ENGLISH CHANNEL", "Two arrested after Channel deaths",
-     "Girl aged 11 died Friday, two men Saturday. Kent police Sunday: two held over manslaughter."),
-    ("EUROPE", "LONDON, ENGLAND", "Derbies: Arsenal held, Sunderland win",
-     "Spurs 1-1 Arsenal (Kudus overhead kick); Arsenal stay four clear. Sunderland beat Newcastle 1-0."),
-    ("EUROPE", "MADRID, SPAIN", "Betis win 6-5 epic at Atletico",
-     "Abde settled it at 90+4 after Atletico led 2-0 and 5-4. Real drew 1-1, six behind Barca."),
-    ("AFRICA", "BARKIN LADI, NIGERIA", "Plateau death toll reaches 80",
-     "Local official and youth group Sunday raised the toll from attacks on central Nigerian villages."),
-    ("AFRICA", "BARGNY, SENEGAL", "Bargny grieves; 28 flown home",
-     "Faye met families Saturday and pledged action; 224 of 395 feared dead (local count, unconfirmed)."),
-    ("AFRICA", "BAIDOA, SOMALIA", "Fierce fighting grips Baidoa",
-     "Federal troops and allied militia clashed Sunday; state and local reports dispute who holds the city."),
-    ("AFRICA", "GOMA, DR CONGO", "WHO: fighting imperils Ebola fight",
-     "WHO warned Sunday that escalating eastern conflict could make containing Ebola near-impossible."),
-    ("AFRICA", "TUNIS, TUNISIA", "23 drown as boat sinks off Tunis",
-     "At least 23 died in the latest Mediterranean crossing attempt, officials reported Sunday."),
-    ("AFRICA", "BLUE NILE, SUDAN", "50,000 families flee Blue Nile",
-     "Emergency Lawyers said Sunday 50,000 families are displaced as fighting spreads through Blue Nile."),
-    ("N. AMERICA", "FORT HOOD, TEXAS - SAT", "Hasan executed by firing squad",
-     "Saturday 1:17pm CST: first US military execution since 1961. Hasan killed 13 in 2009."),
-    ("N. AMERICA", "WASHINGTON, DC", "Schumer will retire in 2028",
-     "Senate leader, 76, told the NYT Sunday he will not run again, ending a near-50-year run."),
-    ("N. AMERICA", "WASHINGTON, DC", "Lutnick pressed over Nvidia chips",
-     "Sunday shows asked whether Nvidia chips reached China despite the ban; Huang's claims aired."),
-    ("N. AMERICA", "NEW YORK - SAT FILING", "Mangione seeks 25 years, not life",
-     "Lawyers filed Saturday asking 25 years; he apologised and said 'not a hero'. Sentencing 18 Dec."),
-    ("N. AMERICA", "SILOAM SPRINGS, ARKANSAS", "EF3 tornado tears through Arkansas town",
-     "Overnight storm: 29 treated, 200+ buildings damaged, no deaths reported. Emergency declared."),
-    ("N. AMERICA", "US SOUTH / DENVER", "Storms east, snow buries Denver",
-     "Level 3 of 5 risk Kentucky to Alabama Sunday, flash floods; Denver took 5-10in of snow."),
-    ("N. AMERICA", "NEW YORK - FRI CLOSE", "S&P 500 drops 1.47% on Friday",
-     "Friday's close, stated Sunday: 7,297.07, down 1.47% on the day and flat on the week."),
-    ("N. AMERICA", "NFL WEEK 13", "Patriots edge Bills; Broncos rout",
-     "New England 26-24 Buffalo; Denver 41-10 Miami; 49ers 33-23 Giants; Cardinals 20-18 Eagles."),
-    ("N. AMERICA", "MEXICO CITY, MEXICO", "Crowds march against election rules",
-     "Thousands marched Sunday in the capital and dozens of cities; rules said to favour Morena."),
-    ("N. AMERICA", "CARIBBEAN SEA - SAT", "US hits alleged drug boat, two dead",
-     "Saturday strike confirmed Sunday: US forces hit a suspected drug vessel; two killed."),
-    ("S. AMERICA", "BRASILIA, BRAZIL", "Court upholds Bolsonaro term cut",
-     "Justice Dino joined five colleagues Sunday to uphold the law shortening the ex-president's sentence."),
-    ("S. AMERICA", "QUITO, ECUADOR", "Opposition ban extended 15 months",
-     "Court kept Citizen Revolution off the register 15 more months; 5 Dec order reported Sunday."),
-    ("S. AMERICA", "CARACAS, VENEZUELA", "Calm urged after Machado convoy attack",
-     "Acting President Rodriguez appealed for calm Sunday after stones hit the opposition convoy."),
-    ("S. AMERICA", "SANTIAGO, CHILE", "Kast approval slides to 22%",
-     "Criteria poll Sunday: 74% doubt radical change as a minister is forced from office."),
-    ("S. AMERICA", "MANABI, ECUADOR", "Landslide kills five children",
-     "Five children died in a landslide reported Sunday as flooding struck Ecuador's coast."),
-    ("S. AMERICA", "ESMERALDAS, ECUADOR", "El Nino floods force shelters open",
-     "Weekend deluge: one dead, three missing; 119 floods since August, 144,000 affected nationally."),
-    ("OCEANIA", "SYDNEY, AUSTRALIA", "Thousands keep Bondi anniversary vigil",
-     "'We Are One' gathering Sunday; ~15,000 expected. Albanese attended; 15 were killed in Dec 2025."),
-    ("OCEANIA", "NAROOMA, AUSTRALIA", "Surfer killed in suspected shark attack",
-     "Man in his 20s died Sunday at Handkerchief Beach; remains and board found, beaches closed."),
-    ("OCEANIA", "CANBERRA, AUSTRALIA", "Meta cuts 1.54m under-16 accounts",
-     "Sunday tally: 1,536,000 accounts barred in the ban's first year; the eSafety watchdog still probing."),
-    ("OCEANIA", "WHEATBELT, WESTERN AUSTRALIA", "Emergency warning for wheatbelt fire",
-     "Authorities issued an emergency warning Sunday as fire threatened farmland east of Perth."),
-    ("OCEANIA", "OLYMPIC DAM, AUSTRALIA", "Olympic Dam scorches at 114F",
-     "114F (45.6C) on Sunday made it the planet's hottest spot as heat gripped inland Australia."),
-    ("OCEANIA", "PACIFIC OCEAN", "Strong El Nino runs into 2027",
-     "Reuters Sunday: the Pacific warming persists into 2027, raising drought and flood risks region-wide."),
+
+def kicker(x, y, text, color=RED):
+    d.text((x, y), text, font=F(SANS_B, 10.5), fill=color)
+    return y + 16
+
+
+MX = 22
+CW = W - 2 * MX
+BF = F(SANS, 12)
+
+# ---------- masthead ----------
+d.text((MX, 10), "THE WORLD IN ONE DAY", font=F(SANS_B, 12.5), fill=NAVY)
+r = "51 STORIES · SIX CONTINENTS"
+d.text((W - MX - tw(r, F(SANS_B, 12.5)), 10), r, font=F(SANS_B, 12.5), fill=RED)
+date = "SUNDAY 6 DECEMBER 2026"
+df = F(SERIF, 50)
+d.text(((W - tw(date, df)) / 2, 27), date, font=df, fill=INK)
+sub = "Every story happened, or was first reported, on Sunday 6 December 2026 (any time zone)"
+d.text(((W - tw(sub, F(SANS, 12.5))) / 2, 86), sub, font=F(SANS, 12.5), fill=MUT)
+d.line([MX, 104, W - MX, 104], fill=INK, width=3)
+d.line([MX, 109, W - MX, 109], fill=RED, width=1)
+
+# ---------- lead row: Gaza ----------
+GY, GH, GW = 114, 190, 566
+panel(MX, GY, GW, GH)
+x, y = MX + 14, GY + 9
+y = kicker(x, y, "GAZA CITY · LEAD STORY")
+y = text_block(x, y, "Strike kills Hamas military chief", F(SERIF, 26), GW - 28, lh=30, max_lines=1)
+bullets = [
+    "Pre-dawn strike killed Nafez Sabih and three commanders, Israel and Hamas said.",
+    "Six dead, including boys aged 6 and 17; 8-12 wounded. Funerals on Sunday.",
+    "In post 6 months; third chief killed since Sinwar's death (Oct 2024, AP).",
+    "Israel says Hamas is rebuilding despite the Oct 2025 ceasefire.",
+]
+for b in bullets:
+    d.rectangle([x, y + 5, x + 5, y + 10], fill=RED)
+    y = text_block(x + 12, y, b, BF, GW - 40, lh=15, max_lines=1)
+    y += 3
+sy = GY + GH - 40
+d.text((MX + 14, sy - 15), "Gaza City skyline; strike hit a residential apartment before dawn", font=F(SANS, 9.5), fill=MUT)
+d.rectangle([MX + 10, sy, MX + GW - 10, GY + GH - 8], fill=(30, 38, 52))
+heights = [16, 24, 12, 28, 18, 10, 22, 14, 26, 13, 20, 16, 24, 11, 18, 22, 14, 26, 12, 20]
+bx = MX + 16
+for i, hh in enumerate(heights):
+    col = (210, 110, 40) if i == 9 else (58, 70, 92)
+    d.rectangle([bx, GY + GH - 8 - hh, bx + 24, GY + GH - 8], fill=col)
+    if i == 9:
+        d.ellipse([bx + 3, GY + GH - 8 - hh - 12, bx + 21, GY + GH - 8 - hh - 2], fill=(120, 120, 128))
+    bx += 27
+
+# ---------- right column: F1 + Gambia ----------
+RX, RW = MX + GW + 12, CW - GW - 12
+panel(RX, GY, RW, 110)
+x, y = RX + 12, GY + 8
+y = kicker(x, y, "ABU DHABI · F1 FINALE", color=(150, 30, 90))
+y = text_block(x, y, "Verstappen wins finale; Antonelli third", F(SERIF, 15.5), RW - 24, lh=18, max_lines=1)
+y = text_block(x, y + 1, "Passed Piastri on the penultimate lap (+1.672s). Antonelli P3 ends on 442 pts; crown locked 1 Nov.", BF, RW - 24, lh=15, max_lines=2)
+d.text((x, y + 3), "VER 1:27:36.635 · PIA +1.672 · ANT +2.315", font=F(SANS_B, 10), fill=NAVY)
+d.text((x, y + 17), "Constructors P3: Red Bull 485, McLaren 484 (Norris 5s penalty)", font=F(SANS, 10), fill=BODY)
+
+GY2 = GY + 118
+panel(RX, GY2, RW, GH - 118)
+x, y = RX + 12, GY2 + 6
+d.text((x, y), "BANJUL · THE GAMBIA ELECTION", font=F(SANS_B, 10.5), fill=REGIONS["AFRICA"])
+y += 13
+y = text_block(x, y, "Barrow wins third term", F(SERIF, 15.5), RW - 24, lh=16, max_lines=1)
+y += 1
+for name, pct in [("Barrow", 39.3), ("Darboe", 34.5)]:
+    d.text((x, y), name, font=F(SANS, 10), fill=INK)
+    d.rectangle([x + 56, y + 2, x + 56 + int(pct * 3.2), y + 9], fill=REGIONS["AFRICA"])
+    d.text((x + 62 + int(pct * 3.2), y), f"{pct}%", font=F(SANS_B, 10), fill=INK)
+    y += 10.5
+d.text((x, y + 1), "Bensouda 13.2% · turnout 68.8% (Sunday results)", font=F(SANS, 10), fill=BODY)
+
+# ---------- row 2: Hormuz + Ukraine ----------
+HY, HH = GY + GH + 8, 116
+panel(MX, HY, GW, HH)
+x, y = MX + 14, HY + 9
+y = kicker(x, y, "STRAIT OF HORMUZ · GULF OF OMAN", color=(150, 30, 90))
+y = text_block(x, y, "Six tankers hit off UAE in 48 hours", F(SERIF, 21), GW - 28, lh=24, max_lines=1)
+hb = [
+    "Six attacks off UAE east coast in ~48h (Marisks); Alexandra hit Sunday, crew safe.",
+    "US disabled LPG Fogas Sunday; Iran claims two mine strikes - unverified.",
+    "CENTCOM: Friday's F-16 downed by incorrect US targeting; pilot safe.",
+    "India: Desh Viraat's 33 crew safe after Saturday's Fujairah hit.",
+]
+for b in hb:
+    d.rectangle([x, y + 5, x + 5, y + 10], fill=RED)
+    y = text_block(x + 12, y, b, BF, GW - 40, lh=15, max_lines=2)
+    y += 2
+
+panel(RX, HY, RW, HH)
+x, y = RX + 12, HY + 9
+y = kicker(x, y, "KYIV · UKRAINE WAR", color=REGIONS["EUROPE"])
+y = text_block(x, y, "Barrage toll 12; Kyiv loses power", F(SERIF, 15.5), RW - 24, lh=18, max_lines=1)
+y = text_block(x, y + 1, "Fri-Sat barrage killed 12 (reported Sunday). Drones hit a DTEK plant Sunday; parts of Kyiv lost power, heat.", BF, RW - 24, lh=15, max_lines=2)
+d.line([x, y + 4, RX + RW - 12, y + 4], fill=RULE, width=1)
+text_block(x, y + 8, "$8.1bn IMF deal agreed Sunday - ~$1.6bn more if board approves.", F(SANS_B, 11), RW - 24, fill=NAVY, lh=14, max_lines=2)
+
+# ---------- numbers band + sport strip ----------
+NY = HY + HH + 6
+d.rounded_rectangle([MX, NY, W - MX, NY + 42], 6, fill=NAVY)
+nums = [("442", "Antonelli pts"), ("485-484", "Red Bull-McLaren"), ("6", "dead, Gaza strike"),
+        ("39.3%", "Barrow vote"), ("12", "barrage deaths"), ("$8.1bn", "IMF programme"),
+        ("1.54m", "Meta accounts"), ("80", "Plateau toll")]
+cell = CW / len(nums)
+for i, (n, lab) in enumerate(nums):
+    cx = MX + i * cell
+    nf = F(SERIF, 18)
+    d.text((cx + (cell - tw(n, nf)) / 2, NY + 5), n, font=nf, fill=(255, 255, 255))
+    lf = F(SANS, 8.5)
+    d.text((cx + (cell - tw(lab, lf)) / 2, NY + 28), lab, font=lf, fill=(190, 205, 225))
+SY = NY + 48
+sport = "SPORT SUNDAY:  London derbies - Arsenal held, Sunderland 1-0 Newcastle   ·   Betis 6-5 at Atletico   ·   NFL: Patriots edge Bills"
+d.text((MX, SY), sport, font=F(SANS_B, 11), fill=INK)
+d.line([MX, SY + 17, W - MX, SY + 17], fill=RULE, width=1)
+
+# ---------- tier A briefs ----------
+AY = SY + 20
+d.text((MX, AY), "AROUND THE WORLD", font=F(SERIF, 15), fill=INK)
+leg = "spine colour = continent"
+d.text((W - MX - tw(leg, F(SANS, 10)), AY + 3), leg, font=F(SANS, 10), fill=MUT)
+AY += 18
+
+tier_a = [
+    ("ASIA", "RIYADH", "Drone strikes Faisaliah Tower", "Houthi drone hit the east face Sunday after Saturday's threat. No injuries."),
+    ("ASIA", "BEIRUT", "Airport highway shut a sixth day", "Hezbollah supporters blocked the airport road Sunday; 80+ security hurt."),
+    ("ASIA", "REKO DIQ, PAKISTAN", "Two-ton bomb hits mine project", "Minister: 2,000kg bomb Saturday killed foreign workers; 23 seized, 19 freed."),
+    ("ASIA", "S. INDIAN OCEAN", "MH370 search resumes, 12 years on", "Ocean Infinity sailed Sunday to re-scan 7,000 sq km; no fee unless found."),
+    ("ASIA", "TAIPEI", "Taiwan joins US AI-server probe", "Ministry aiding US probe into AI servers allegedly routed to China."),
+    ("EUROPE", "KYIV", "Zelenskyy urges US tactics shift", "Newsmax Sunday: Russia stalled, now hits infrastructure; send air defence, tighten sanctions."),
+    ("EUROPE", "BRUSSELS", "Budget fight clouds Ukraine aid", "Farm-cut fears against calls the total is too high; summit ahead."),
+    ("EUROPE", "FRANKFURT", "ECB hints at December rate rise", "Moulin: a hike this month will 'probably' be needed; inflation 3.7%."),
+    ("EUROPE", "ENGLISH CHANNEL", "Two arrested after Channel deaths", "Girl, 17, died Friday, two men Saturday; two held Sunday over manslaughter."),
+    ("AFRICA", "PLATEAU, NIGERIA", "Death toll reaches 80", "Officials raised the toll from attacks on central Nigerian villages."),
+    ("AFRICA", "BARGY, SENEGAL", "Bargny grieves; 28 flown home", "Faye pledged action Saturday; 224 of 395 feared dead (local, unconfirmed)."),
+    ("AFRICA", "BLUE NILE, SUDAN", "50,000 families flee Blue Nile", "Emergency Lawyers: 50,000 families displaced as fighting spreads."),
+    ("N. AMERICA", "FORT HOOD · SAT", "Hasan executed by firing squad", "First US military execution since 1961; Hasan killed 13 in 2009."),
+    ("N. AMERICA", "WASHINGTON", "Schumer will retire in 2028", "Senate leader, 76, told the NYT he will not run again."),
+    ("N. AMERICA", "ARKANSAS", "EF3 tornado tears through town", "Siloam Springs: 200+ homes damaged; no deaths reported."),
+    ("S. AMERICA", "BRASILIA", "Court upholds Bolsonaro term cut", "Court refused to overturn the law shortening his sentence."),
+    ("OCEANIA", "SYDNEY", "Bondi vigil marks a year on", "A year since the Hanukkah attack killed 15; organizers expected ~15,000."),
+    ("OCEANIA", "CANBERRA", "Meta cuts 1.54m under-16 accounts", "1,536,000 accounts (not people) barred in the ban's first year."),
 ]
 
-assert len(CARDS) == 52, f"grid holds {len(CARDS)} cards, want 52"
+cols = 3
+colw = (CW - (cols - 1) * 12) / cols
+rows = (len(tier_a) + cols - 1) // cols
+rowh = 50.5
+hf, bdf, kf = F(SANS_B, 12.5), F(SANS, 10.5), F(SANS_B, 8.5)
+for idx, (region, place, head, body) in enumerate(tier_a):
+    c, r = idx // rows, idx % rows
+    x = MX + c * (colw + 12)
+    y = AY + r * rowh
+    d.rectangle([x, y + 2, x + 4, y + rowh - 7], fill=REGIONS[region])
+    tx = x + 10
+    d.text((tx, y), place, font=kf, fill=REGIONS[region])
+    hy = text_block(tx, y + 11, head, hf, colw - 12, lh=14.5, max_lines=1)
+    text_block(tx, hy + 1, body, bdf, colw - 12, fill=BODY, lh=12, max_lines=2)
 
-FIGURES = [
-    ("442", "champion's points"),
-    ("485-484", "Red Bull-McLaren P3"),
-    ("80", "dead in Plateau"),
-    ("224", "feared dead, Bargny"),
-    ("50,000", "families displaced"),
-    ("1.54m", "teen accounts cut"),
-    ("~15,000", "expected at Bondi"),
-    ("$8.1bn", "IMF-Ukraine deal"),
+# ---------- tier B ----------
+BY = AY + rows * rowh + 6
+d.line([MX, BY, W - MX, BY], fill=INK, width=2)
+d.text((MX, BY + 5), "ALSO ON SUNDAY", font=F(SERIF, 13.5), fill=INK)
+BY += 18
+
+tier_b = [
+    ("ASIA", "JERUSALEM", "Eisenkot tells Herzog he can form a government"),
+    ("ASIA", "ALEPPO", "Turkish power link opens; up to 500MW more from Turkiye's grid"),
+    ("ASIA", "JAVA SEA", "M5.6 Java Sea quake 00:03 UTC Sunday; little damage expected"),
+    ("ASIA", "SINGAPORE", "StanChart restores mobile banking Sunday after a precautionary halt"),
+    ("ASIA", "GULF MARKETS", "Gulf shares mostly fell Sunday; Brent Fri $91.63, -1.4%"),
+    ("EUROPE", "VILNIUS/PARIS", "France, Baltics urge ceasefire and a European seat at talks"),
+    ("EUROPE", "ROME", "Meloni hosts Le Pen - first one-on-one in a decade"),
+    ("AFRICA", "BAIDOA, SOMALIA", "Troops, militias clash Sunday over who holds the city"),
+    ("AFRICA", "GOMA, DRC", "WHO warns fighting could make containing Ebola near-impossible"),
+    ("AFRICA", "TUNIS", "23 drown as a migrant boat sinks off Tunis, reported Sunday"),
+    ("N. AMERICA", "WASHINGTON", "Lutnick pressed Sunday over whether Nvidia chips reached China"),
+    ("N. AMERICA", "NEW YORK · SAT", "Mangione lawyers seek 25 years, not life; sentencing 18 Dec"),
+    ("N. AMERICA", "US SOUTH/DENVER", "Storms in the east; Denver under 3-10in of snow"),
+    ("N. AMERICA", "NEW YORK · FRI", "S&P 500 fell 1.47% Friday to 7,297.07, flat on week"),
+    ("N. AMERICA", "MEXICO CITY", "Crowds march against election-rule changes favouring Morena"),
+    ("N. AMERICA", "CARIBBEAN · SAT", "US hits alleged drug boat Saturday, two dead (confirmed Sun)"),
+    ("S. AMERICA", "QUITO", "Opposition ban extended 15 months; 3 Dec order reported Sunday"),
+    ("S. AMERICA", "CARACAS", "Calm urged after an attack on Machado's convoy"),
+    ("S. AMERICA", "SANTIAGO", "Kast approval slides to 22%; a minister change is forced"),
+    ("S. AMERICA", "MANABI, ECUADOR", "Landslide kills five children Sunday amid coastal flooding"),
+    ("S. AMERICA", "ESMERALDAS", "El Nino floods force shelters open; 178 floods since August"),
+    ("OCEANIA", "NAROOMA", "Surfer in his 20s killed in suspected shark attack"),
+    ("OCEANIA", "WA WHEATBELT", "Emergency bushfire warning Sunday east of Perth"),
+    ("OCEANIA", "OLYMPIC DAM", "114F (45.6C): Sunday made it the planet's hottest spot"),
 ]
+bcols = 2
+bcolw = (CW - 16) / bcols
+brows = (len(tier_b) + bcols - 1) // bcols
+blh = 11.6
+pf, tf = F(SANS_B, 10), F(SANS, 10.5)
+for idx, (region, place, fact) in enumerate(tier_b):
+    c, r = idx % bcols, idx // bcols
+    x = MX + c * (bcolw + 16)
+    y = BY + r * blh
+    d.rectangle([x, y + 3, x + 6, y + 9], fill=REGIONS[region])
+    tx = x + 11
+    d.text((tx, y), place + " - ", font=pf, fill=INK)
+    off = tw(place + " - ", pf)
+    assert tw(fact, tf) + off <= bcolw - 11, f"tierB overflow: {place}"
+    d.text((tx + off, y), fact, font=tf, fill=BODY)
 
-TALLY = [
-    ("ASIA", 15), ("EUROPE", 11), ("AFRICA", 7),
-    ("N. AMERICA", 10), ("S. AMERICA", 6), ("OCEANIA", 6),
-]
-
-
-# ---------------------------------------------------------------- drawing
-
-def masthead(draw):
-    draw.rectangle([0, 0, SIDE, 46], fill=NAVY)
-    draw.rectangle([0, 46, SIDE, 49], fill=GOLD)
-    draw.text((EDGE, 5), "SUNDAY 6 DECEMBER 2026", font=display(32), fill=WHITE)
-    banner = "55 STORIES - SIX CONTINENTS"
-    banner_font = head(17)
-    banner_w = draw.textlength(banner, font=banner_font)
-    draw.text((SIDE - EDGE - banner_w, 3), banner, font=banner_font, fill=GOLD)
-    scope = "happened or first reported this day"
-    scope_font = text_font(10)
-    scope_w = draw.textlength(scope, font=scope_font)
-    draw.text((SIDE - EDGE - scope_w, 25), scope, font=scope_font, fill=PALE)
-    y = 54
-    draw.text((EDGE, y), "THE WORLD IN ONE DAY", font=head(11), fill=INK)
-    note = "each story happened, or was first reported, on Sunday 6 December 2026 (any time zone)"
-    draw.text((EDGE + 152, y + 1), note, font=text_font(10), fill=GREY)
-    draw.line([EDGE, y + 16, SIDE - EDGE, y + 16], fill=LINE)
-    return y + 19
-
-
-def lead_box(draw, x, y, w, h, continent, place, title, summary, foot,
-             gaps=None):
-    colour = ACCENT[continent]
-    draw.rectangle([x, y, x + w, y + h], fill=WHITE, outline=LINE)
-    draw.rectangle([x, y, x + w, y + 5], fill=colour)
-    ix, iw = x + 9, w - 18
-    cy = y + 9
-    draw.text((ix, cy), place, font=head(9), fill=colour)
-    cy += 12
-    cy = put_text(draw, title, serif(18), ix, cy, iw, 19, INK, 3, place)
-    cy += 2
-    cy = put_text(draw, summary, text_font(9.3), ix, cy, iw, 10.2, BODY, 4, place)
-    if gaps:
-        cy += 3
-        track = iw - 118
-        for label, share, shade in gaps:
-            draw.rectangle([ix, cy + 1, ix + track * share, cy + 7], fill=shade)
-            draw.text((ix + track + 6, cy - 1), label, font=head(8.6), fill=INK)
-            cy += 10
-    foot_y = y + h - 16
-    assert cy <= foot_y - 3, f"{place} spills into its footer"
-    draw.line([ix, foot_y - 3, ix + iw, foot_y - 3], fill=LINE)
-    draw.text((ix, foot_y), foot, font=head(9.2), fill=INK)
-
-
-def leads(draw, y):
-    h = 144
-    span = SIDE - 2 * EDGE
-    wide = int(span * 0.44)
-    side = (span - wide - 2 * GAP) // 2
-    lead_box(
-        draw, EDGE, y, wide, h, "ASIA",
-        "ABU DHABI, UAE - F1 SEASON FINALE - LEAD STORY",
-        "Verstappen snatches finale; champion Antonelli third on 442",
-        "From fourth, Verstappen passed Piastri at Turn 9 on the penultimate "
-        "lap (+1.672s). Antonelli P3 (+2.315) only capped a crown locked "
-        "1 Nov in Mexico City. Norris's 5s penalty flipped constructors' "
-        "P3: Red Bull 485, McLaren 484. Mercedes champions overall.",
-        "DRIVERS  Antonelli 442 - Verstappen 341 - Russell 294",
-        gaps=[("1 VER 1:27:36.635", 1.0, ACCENT["ASIA"]),
-              ("2 PIA +1.672", 0.84, ACCENT["EUROPE"]),
-              ("3 ANT +2.315", 0.72, ACCENT["OCEANIA"])])
-    x2 = EDGE + wide + GAP
-    lead_box(
-        draw, x2, y, side, h, "ASIA",
-        "GAZA CITY - CEASEFIRE UNDER STRAIN",
-        "Overnight strike kills Hamas military chief",
-        "Israel and Hamas said Nafez Sabih died before dawn in Gaza City. "
-        "Six dead including two boys aged 6 and 17; 8-12 wounded. Hamas "
-        "confirmed the death; funerals followed Sunday.",
-        "6 DEAD incl. 2 CHILDREN - 8-12 WOUNDED")
-    x3 = x2 + side + GAP
-    lead_box(
-        draw, x3, y, span - (x3 - EDGE), h, "AFRICA",
-        "BANJUL, THE GAMBIA - PRESIDENTIAL ELECTION",
-        "Barrow wins third term in The Gambia",
-        "Electoral commission Sunday: Barrow 39.3%, former VP Darboe 34.5%, "
-        "turnout 68.8% at full reporting. Voters weighed prices and "
-        "joblessness behind dangerous sea crossings.",
-        "BARROW 39.3% - DARBOE 34.5% - TURNOUT 68.8%")
-    return y + h
-
-
-def figures_band(draw, y):
-    h = 36
-    draw.rectangle([EDGE, y, SIDE - EDGE, y + h], fill=NAVY)
-    draw.text((EDGE + 8, y + 2), "THE DAY IN NUMBERS", font=head(8.2), fill=GOLD)
-    cell = (SIDE - 2 * EDGE - 16) / len(FIGURES)
-    big = serif(17)
-    small = text_font(7.4)
-    for i, (value, caption) in enumerate(FIGURES):
-        cx = EDGE + 8 + i * cell
-        if i:
-            draw.line([cx - 5, y + 12, cx - 5, y + h - 4], fill=(52, 72, 102))
-        draw.text((cx, y + 10), value, font=big, fill=WHITE)
-        assert len(break_lines(draw, caption, small, cell - 8)) == 1, caption
-        draw.text((cx, y + 27), caption, font=small, fill=PALE)
-    return y + h
-
-
-def legend(draw, y):
-    x = EDGE
-    font = head(10)
-    for name, count in TALLY:
-        draw.ellipse([x, y + 2, x + 9, y + 11], fill=ACCENT[name])
-        label = f"{name} {count}"
-        draw.text((x + 13, y), label, font=font, fill=INK)
-        x += 13 + draw.textlength(label, font=font) + 15
-    hint = "cards run Asia to Oceania; spine colour = continent"
-    hint_font = text_font(9.2)
-    draw.text((SIDE - EDGE - draw.textlength(hint, font=hint_font), y + 1),
-              hint, font=hint_font, fill=GREY)
-    return y + 15
-
-
-def story_card(draw, x, y, w, h, continent, place, title, summary):
-    colour = ACCENT[continent]
-    draw.rectangle([x, y, x + w, y + h], fill=WHITE, outline=LINE)
-    draw.rectangle([x, y, x + 4, y + h], fill=colour)
-    ix, iw = x + 8, w - 14
-    cy = y + 3
-    draw.text((ix, cy), place, font=head(7.2), fill=colour)
-    cy += 8.2
-    cy = put_text(draw, title, head(10.3), ix, cy, iw, 10.8, INK, 2, place)
-    cy += 0.4
-    end = put_text(draw, summary, text_font(7.35), ix, cy, iw, 8.3, BODY, 2, place)
-    assert end <= y + h - 1, f"{place} overflows its card"
-
-
-def card_grid(draw, y, bottom):
-    cols, rows = 4, 13
-    span = SIDE - 2 * EDGE
-    card_w = (span - (cols - 1) * GAP) / cols
-    card_h = (bottom - y - (rows - 1) * GAP) / rows
-    for i, story in enumerate(CARDS):
-        row, col = divmod(i, cols)
-        story_card(draw, EDGE + col * (card_w + GAP),
-                   y + row * (card_h + GAP), card_w, card_h, *story)
-    return bottom
-
-
-def colophon(draw, y):
-    draw.line([EDGE, y, SIDE - EDGE, y], fill=LINE)
-    line = ("Saturday events labelled SAT - markets show Friday's close - "
-            "from Reuters / AP / AFP / BBC reports of Sunday 6 December 2026 - "
-            "55 stories, none dated before 6 Dec 2026.")
-    draw.text((EDGE, y + 4), line, font=text_font(8.4), fill=GREY)
-
-
-def render():
-    sheet = Image.new("RGB", (SIDE, SIDE), PAPER)
-    draw = ImageDraw.Draw(sheet)
-    y = masthead(draw)
-    y = leads(draw, y + 2)
-    y = figures_band(draw, y + 4)
-    y = legend(draw, y + 4)
-    floor = SIDE - 19
-    card_grid(draw, y + 2, floor)
-    colophon(draw, floor + 3)
-    sheet.save("entry.png", format="PNG", optimize=True, compress_level=9)
-    print("wrote entry.png")
-
-
-if __name__ == "__main__":
-    render()
+# ---------- footer ----------
+FY = BY + brows * blh + 7
+d.line([MX, FY, W - MX, FY], fill=RULE, width=1)
+foot = "Sources: Reuters / AP / AFP / BBC reports of Sunday 6 December 2026 · SAT = Saturday event reported Sunday · FRI = Friday close · 51 stories"
+ff = F(SANS, 9.5)
+d.text(((W - tw(foot, ff)) / 2, FY + 5), foot, font=ff, fill=MUT)
+total = 6 + len(tier_a) + len(tier_b) + 3
+print(f"footer bottom: {FY + 20} / {H}; stories: leads 6 + A {len(tier_a)} + B {len(tier_b)} + sport 3 = {total}")
+img.save("entry.png", optimize=True)
+print("wrote entry.png")
