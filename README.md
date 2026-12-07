@@ -1,22 +1,40 @@
-# Sunday 6 December 2026 — The World in One Day
+# news-image-20261206
 
-[![make.fun](https://make.fun/badge/Francis-G-Liu/news-image-20261206)](https://make.fun/c/news-image-20261206)
+[![make.fun](https://make.fun/badge/Francis-G-Liu/news-image-20261206.svg)](https://make.fun/c/news-image-20261206)
 
-A 1024×1024 news image summing up Sunday 6 December 2026 in 43 stories
-across six continents (Asia 11, Europe 8, Africa 6, North America 8,
-South America 5, Oceania 5). Every story happened, or was first reported,
-on 6 December 2026.
+make.fun live badge: owner=Francis-G-Liu, repository news-image-20261206.
+Competition: https://make.fun/c/news-image-20261206
 
-- `entry.png` — the submitted image (1024×1024, under 1 MiB).
-- `main.py` — standard-library entry program: copies `entry.png` to the
-  output directory and asserts the gate limits (whole PNG, chunk CRCs,
-  size caps). Run locally with
-  `mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py`.
-- `build_image.py` — local Pillow builder that draws `entry.png`
-  (layout asserts included; two runs are byte-identical).
+One image summing up the world's news of **Sunday 6 December 2026**:
+46 stories across six continents (Asia 12, Europe 8, Africa 7,
+North America 9, South America 5, Oceania 5), each of which happened
+or was first reported on that day. Saturday events are labelled SAT;
+US markets are labelled FRI CLOSE (Friday's close, stated whole on
+Sunday).
 
-Lead story: Max Verstappen wins the Abu Dhabi finale while Kimi Antonelli
-caps his title season P3 on 442 points — the championship itself was
-locked on 1 November in Mexico City.
+## Run
 
-Entered on [make.fun](https://make.fun/c/news-image-20261206) · ref=weyfgvzj
+```sh
+python3 main.py
+```
+
+`main.py` (standard library only) validates `entry.png` chunk by
+chunk — PNG signature, per-chunk CRCs, IHDR dimension caps
+(at most 1024x1024), the 1 MiB size cap, and IEND with no trailing
+bytes — then writes the identical bytes to the output directory
+(`$MAKEFUN_OUTPUT_DIR`, else `/output`, else beside `main.py`).
+Two runs write byte-identical files.
+
+`build_image.py` (Pillow, local build helper only) renders the sheet
+with measured wrap and overflow assertions on every text block.
+
+## Files
+
+- `main.py` — submitted entrypoint (no arguments)
+- `entry.png` — the 1024x1024 news sheet
+- `build_image.py` — local renderer that produced `entry.png`
+- `PROGRESS.md` — story list, fact checks, and build notes
+- `LICENSE` — MIT
+
+---
+ref=weyfgvzj

@@ -1,59 +1,70 @@
 #!/usr/bin/env python3
-"""Entry program for make.fun news-image-20261206 (Sunday 6 December 2026).
+"""Entry point for news-image-20261206 (Python 3.13, standard library only).
 
-Standard library only. Copies the repository's entry.png to the output
-directory (/output in the grader, MAKEFUN_OUTPUT_DIR locally) and checks
-the gate limits: whole PNG, at most 1024x1024, at most 1 MiB.
-The image itself is drawn by build_image.py (local builder).
+Validates the shipped entry.png chunk by chunk (signature, CRCs, IHDR
+caps, IEND with no trailing bytes) and writes the identical bytes to
+the output directory. Two runs therefore write byte-identical files.
 """
+import binascii
 import os
-import shutil
 import struct
 import sys
-from pathlib import Path
 
 MAX_BYTES = 1048576
-MAX_W = 1024
-MAX_H = 1024
+MAX_DIM = 1024
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
 
-def png_size(data: bytes):
-    assert data[:8] == PNG_SIG, "entry.png is not a PNG"
-    assert data[12:16] == b"IHDR", "PNG has no IHDR first chunk"
-    w, h = struct.unpack(">II", data[16:24])
-    # Walk every chunk to IEND so a truncated file fails here, not at the gate.
-    import binascii
-
+def validate(data):
+    assert len(data) <= MAX_BYTES, f"entry.png is {len(data)} bytes, over 1 MiB"
+    assert data[:8] == PNG_SIG, "missing PNG signature"
     pos = 8
+    seen_ihdr = False
     seen_iend = False
-    while pos + 12 <= len(data):
-        (length,) = struct.unpack(">I", data[pos:pos + 4])
+    width = height = None
+    while pos < len(data):
+        assert pos + 8 <= len(data), "truncated chunk header"
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
         ctype = data[pos + 4:pos + 8]
-        body = data[pos + 8:pos + 8 + length]
-        (crc,) = struct.unpack(">I", data[pos + 8 + length:pos + 12 + length])
-        assert binascii.crc32(ctype + body) & 0xFFFFFFFF == crc, f"bad CRC in {ctype!r}"
-        pos += 12 + length
+        end = pos + 8 + length + 4
+        assert end <= len(data), f"truncated chunk {ctype!r}"
+        payload = data[pos + 8:pos + 8 + length]
+        crc_stored = struct.unpack(">I", data[pos + 8 + length:end])[0]
+        crc_actual = binascii.crc32(ctype + payload) & 0xFFFFFFFF
+        assert crc_actual == crc_stored, f"CRC mismatch in chunk {ctype!r}"
+        if not seen_ihdr:
+            assert ctype == b"IHDR", "first chunk must be IHDR"
+            assert length == 13, "IHDR must be 13 bytes"
+            width, height = struct.unpack(">II", payload[:8])
+            assert 0 < width <= MAX_DIM and 0 < height <= MAX_DIM, (
+                f"dimensions {width}x{height} exceed 1024x1024")
+            seen_ihdr = True
         if ctype == b"IEND":
+            assert length == 0, "IEND must be empty"
             seen_iend = True
+            pos = end
             break
-    assert seen_iend and pos == len(data), "PNG does not end cleanly at IEND"
-    return w, h
+        pos = end
+    assert seen_ihdr, "no IHDR chunk"
+    assert seen_iend, "no IEND chunk"
+    assert pos == len(data), "trailing bytes after IEND"
+    return width, height
 
 
-def main() -> int:
-    here = Path(__file__).resolve().parent
-    src = here / "entry.png"
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    data = src.read_bytes()
-    assert 0 < len(data) <= MAX_BYTES, f"entry.png is {len(data)} bytes (max {MAX_BYTES})"
-    w, h = png_size(data)
-    assert 1 <= w <= MAX_W and 1 <= h <= MAX_H, f"entry.png is {w}x{h} (max {MAX_W}x{MAX_H})"
-    dst = out_dir / "entry.png"
-    shutil.copyfile(src, dst)
-    assert dst.read_bytes() == data, "copied bytes differ from source"
-    print(f"entry.png: {len(data)} bytes, {w}x{h} -> {dst}")
+def main():
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "entry.png")
+    with open(src, "rb") as fh:
+        data = fh.read()
+    width, height = validate(data)
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if not out_dir:
+        out_dir = "/output" if os.path.isdir("/output") else here
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "entry.png")
+    with open(out, "wb") as fh:
+        fh.write(data)
+    print(f"entry.png OK: {width}x{height}, {len(data)} bytes -> {out}")
     return 0
 
 

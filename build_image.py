@@ -1,149 +1,59 @@
 #!/usr/bin/env python3
-"""Build entry.png for news-image-20261206 (Sunday 6 December 2026).
+"""Render the Sunday 6 December 2026 one-day world news sheet (1024x1024).
 
-Local builder only (uses Pillow). The submitted program is main.py, which
-ships the finished entry.png to /output using the standard library alone,
-as the kit allows ("a repository holding the image and a one-line program
-that copies it"). Run:  python3 build_image.py
+Local build helper only (Pillow). The submitted entrypoint is main.py,
+which validates and copies entry.png with the standard library alone.
+Every text block is measured with the real font and asserted to fit
+its box before anything is drawn, so overflow fails the build loudly.
 """
 from PIL import Image, ImageDraw, ImageFont
 
 W = H = 1024
-FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-FR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+MARGIN = 14
+INNER_W = W - 2 * MARGIN  # 996
 
-INK = (18, 22, 30)
-PAPER = (250, 248, 243)
-MUT = (92, 99, 110)
-LINE = (214, 209, 198)
+PAPER = (247, 243, 232)
+INK = (20, 33, 61)
+NAVY = (15, 32, 64)
+GOLD = (201, 162, 39)
+WHITE = (255, 255, 255)
+CARD_BG = (255, 253, 247)
+RULE = (196, 188, 168)
+MUTED = (92, 96, 104)
 
 CONT = {
-    "ASIA": (176, 42, 34),
-    "EUROPE": (33, 102, 168),
-    "AFRICA": (154, 116, 10),
-    "N. AMERICA": (24, 122, 66),
-    "S. AMERICA": (116, 55, 150),
-    "OCEANIA": (16, 128, 114),
+    "ASIA": (190, 44, 44),
+    "EUROPE": (36, 92, 160),
+    "AFRICA": (176, 124, 18),
+    "N. AMERICA": (34, 128, 72),
+    "S. AMERICA": (122, 64, 160),
+    "OCEANIA": (16, 138, 138),
 }
 
-# (continent, place, headline, detail) -- all happened or first reported Sun 6 Dec 2026
-LEAD = [
-    ("ASIA", "ABU DHABI, UAE — F1 FINALE",
-     "Verstappen wins finale; Antonelli caps title season P3 on 442 pts",
-     "Pass on Piastri at Turn 9, penultimate lap; +1.672s, 1:27:36.635, 6th Abu Dhabi win. "
-     "Antonelli's crown was locked 1 Nov in Mexico City: youngest champion, first Italian since Ascari (1953), "
-     "10 wins, 18th podium. Norris 5s penalty P4 to P5 lifts Russell P4; Red Bull 485-484 McLaren, appeal notice filed."),
-    ("ASIA", "GAZA CITY — CEASEFIRE STRAINED",
-     "Israel kills Hamas military chief in overnight strike",
-     "Nafez Sabih, head of al-Qassam Brigades, killed before dawn in a Gaza City apartment strike, Israel and Hamas said. "
-     "Shifa Hospital: 6 dead incl. 2 children, 8 wounded. The Oct 2025 ceasefire holds on paper; Gaza toll now over 74,800."),
-    ("AFRICA", "BANJUL, THE GAMBIA — ELECTION",
-     "Barrow holds off six challengers for third term",
-     "Election commission Sunday: President Adama Barrow re-elected with about 39% of the vote; "
-     "ex-VP Ousainou Darboe took over 34%. Voters cited prices and joblessness driving sea crossings to Europe."),
-]
-
-GRID = [
-    # ASIA x9
-    ("ASIA", "ALEPPO, SYRIA", "Turkey-Syria 500MW power link switched on",
-     "250MW flowing now, full 500MW within two weeks; Aleppo supply to reach about 20 hours a day."),
-    ("ASIA", "DOHA, QATAR", "Doha Forum: Syria ready for Israel security deal",
-     "Sharaa awaits Israel's next government; Iran's Araghchi met Saudi FM; Turkey's Fidan accused Israel of genocide, which Israel rejects."),
-    ("ASIA", "JERUSALEM, ISRAEL", "Eisenkot races Sunday-night coalition deadline",
-     "Six Bennett lawmakers join Yashar: 27 seats, joint-largest. Netanyahu stays caretaker until a government is sworn in."),
-    ("ASIA", "STRAIT OF HORMUZ", "Iran claims 5 tankers hit and ablaze",
-     "IRGC Navy says explosions struck tankers on an 'unauthorized' route with tracking off. Claim reported Sun; no independent confirmation."),
-    ("ASIA", "STOCKHOLM / BEIJING", "China defence revenue turns corner: SIPRI",
-     "Top-100 ranking: 8 Chinese firms +3.2% to $98bn in 2025 after corruption purges; Japan and Korea rose faster."),
-    ("ASIA", "JAVA SEA, INDONESIA", "Deep M5.6 quake under Java Sea",
-     "589km down, 108km NNE of Bangkalan, Sun 06:03 UTC. USGS green alert: little damage expected."),
-    ("ASIA", "BALOCHISTAN, PAKISTAN", "Barrick suspends Reko Diq after 8 hostages killed",
-     "Militants killed eight hostages at the copper-gold project; Barrick halted work, AP reported Sunday."),
-    ("ASIA", "KUALA LUMPUR / S. INDIAN OCEAN", "MH370 search resumes after 12 years",
-     "Ocean Infinity back at sea Sun under 'no find, no fee' ($70m if found); about 7,500 sq km of new seabed to scan."),
-    ("ASIA", "SINGAPORE / HONG KONG", "StanChart pauses, then restores digital banking",
-     "Sunday security upgrade halted online/mobile banking in HK, India, Pakistan, Singapore, Kenya, Nigeria, Botswana; most restored same day."),
-    # EUROPE x8
-    ("EUROPE", "KYIV, UKRAINE", "Russian ballistic attack kills two in Kyiv",
-     "AP reported Sunday. Overnight into Saturday Russia fired 123 drones and 25 cruise missiles; Kaniv dam damaged."),
-    ("EUROPE", "VILNIUS / PARIS", "France and Baltics demand unconditional ceasefire",
-     "Barrot with Estonian, Latvian, Lithuanian ministers Sunday: full ceasefire now, Europe at the table, Ukraine's NATO path backed."),
-    ("EUROPE", "BRUSSELS, EU", "EU leaders clash over budget and Ukraine aid",
-     "2028-34 budget fight: Greece refuses more cohesion/farm cuts; Austria calls total volume too high. Dec summit looms."),
-    ("EUROPE", "PARIS, FRANCE", "Poll: Le Pen leads, Lisnard surges",
-     "Toluna Harris Sun: Le Pen 31-33%, Melenchon second, Cannes mayor Lisnard up to 16-18%. Round one 18 April."),
-    ("EUROPE", "FRANKFURT, ECB", "ECB's Moulin: another hike may be needed",
-     "Policymaker said Sunday the ECB may need to raise rates again this month as inflation pressures persist."),
-    ("EUROPE", "LONDON / NEWCASTLE", "Derby day: Spurs 1-1 Arsenal; Sunderland stun Toon",
-     "Kudus overhead kick 37', Gabriel header 74'; Arsenal stay 4 pts clear. Hume penalty gives Sunderland 1-0 at St James' Park."),
-    ("EUROPE", "MADRID, SPAIN", "Betis win 11-goal thriller 6-5 at Atletico",
-     "Abde winner 90+9' after Atletico led 2-0 and 5-4. Real Madrid drew 1-1 at Athletic, now 8 pts behind Barcelona."),
-    ("EUROPE", "GELSENKIRCHEN, GERMANY", "Dortmund win Ruhr derby 1-0 at Schalke",
-     "Guirassy 19' settles first meeting in 3+ years amid fan clashes; Dortmund stay a point ahead of Bayern."),
-    # AFRICA x5
-    ("AFRICA", "BAIDOA, SOMALIA", "Heavy fighting erupts in Baidoa",
-     "Sunday clashes in the southern city; state media and local outlets gave conflicting accounts of who holds ground."),
-    ("AFRICA", "BARKIN LADI, NIGERIA", "Plateau attacks: toll rises to 80",
-     "Local official Sunday put deaths from attacks in central Nigeria at 80, weeks before 2027 elections."),
-    ("AFRICA", "GOMA, DR CONGO", "WHO: violence may make Ebola fight impossible",
-     "WHO warned Sunday that escalating fighting in the east could make containing the Ebola outbreak nearly impossible."),
-    ("AFRICA", "TUNIS, TUNISIA", "23 migrants die as boat sinks off Tunisia",
-     "At least 23 people drowned in the latest Mediterranean crossing attempt, reported Sunday."),
-    ("AFRICA", "BLUE NILE, SUDAN", "50,000 families displaced in Blue Nile",
-     "Emergency Lawyers reported Sunday as Sudan's war grinds on; UAE quit the mediation quartet on 2 Dec."),
-    # N. AMERICA x8
-    ("N. AMERICA", "WASHINGTON, DC", "Lawmakers grill Lutnick over Nvidia oversight",
-     "Bipartisan Sunday shows: did Nvidia chips reach China despite bans? Scandal centres on CEO Huang affair claims."),
-    ("N. AMERICA", "WASHINGTON, DC", "NSA weighs curbs on AI cryptography work",
-     "Agency may require first look at AI code-breaking findings, two sources said Sunday."),
-    ("N. AMERICA", "SILOAM SPRINGS, ARKANSAS", "EF3 tornado devastates Siloam Springs",
-     "Overnight twister: 36 treated, 200+ buildings damaged, no deaths reported. Governor declared emergency."),
-    ("N. AMERICA", "US SOUTH / TENNESSEE VALLEY", "Severe storms shift east; 29m at risk",
-     "Level 3 of 5 risk Kentucky to Mississippi/Alabama Sunday; life-threatening flash flooding warned in Tennessee."),
-    ("N. AMERICA", "DENVER, COLORADO", "Winter storm dumps 5-10in snow on Denver",
-     "Same system: south/east metro hardest hit, Interstate 70 travel trouble Sunday."),
-    ("N. AMERICA", "NFL — WEEK 13 SUNDAY", "Patriots edge Bills 26-24; Broncos rout Dolphins",
-     "Denver 41-10 Miami; 49ers 33-23 Giants behind Purdy's 4 TDs; Cardinals 39-38 Eagles in a shootout."),
-    ("N. AMERICA", "MEXICO CITY, MEXICO", "Thousands march against election rules",
-     "Sunday protests in capital and dozens of cities say rules favour ruling Morena ahead of 2027 elections."),
-    ("N. AMERICA", "CARIBBEAN SEA", "US strike on drug boat kills two",
-     "Saturday strike first reported Sunday: US military hit an alleged drug-trafficking vessel, two dead."),
-    # S. AMERICA x5
-    ("S. AMERICA", "BRASILIA, BRAZIL", "Top court majority backs Bolsonaro sentence cut",
-     "Justice Dino joined five others Sunday to uphold law paving way to reduce ex-president's coup-plot term."),
-    ("S. AMERICA", "QUITO, ECUADOR", "Court extends opposition suspension 15 months",
-     "Citizen Revolution kept off register under money-laundering probe; 5 Dec order, reported Sun; 24-month cap."),
-    ("S. AMERICA", "CARACAS, VENEZUELA", "Machado convoy stoned; Rodriguez urges calm",
-     "Acting President Delcy Rodriguez called Sunday for an end to political violence after attack on opposition leader's convoy."),
-    ("S. AMERICA", "SANTIAGO, CHILE", "Kast approval falls to 22% in poll",
-     "Criteria poll 6 Dec: 74% doubt President Kast can deliver radical change; housing minister forced out."),
-    ("S. AMERICA", "ECUADOR", "Landslide kills five children",
-     "Five children died in a landslide reported Sunday, as deadly Manabi flooding also hit the coast."),
-    # OCEANIA x5
-    ("OCEANIA", "SYDNEY, AUSTRALIA", "15,000 remember Bondi victims at Hanukkah vigil",
-     "'We Are One' Sunday: 16 dead remembered (15 on 14 Dec 2025, 16th died Nov 2026). PM Albanese attended; man arrested hours before."),
-    ("OCEANIA", "WHEATBELT, WESTERN AUSTRALIA", "Bushfire emergency warning in wheatbelt",
-     "Emergency warning issued Sunday as fire threatened farmland east of Perth."),
-    ("OCEANIA", "OLYMPIC DAM, AUSTRALIA", "114F: Australia posts planet's hottest reading",
-     "Olympic Dam hit 114F (45.6C) Sunday; Siberia's Kerbo logged -55F the same day."),
-    ("OCEANIA", "SOLOMON SEA, PACIFIC", "Quakes rattle Solomon Sea",
-     "Sunday roundup logged quakes near 10S 154E; day's largest worldwide was the M5.6 under the Java Sea."),
-    ("OCEANIA", "PACIFIC OCEAN", "Supersized El Nino to persist into 2027",
-     "Reuters reported Sunday the strong El Nino will run into 2027, with drought and flood risks across the Pacific rim."),
-]
+FD = "/usr/share/fonts/truetype/dejavu/"
+F_SERIF_B = FD + "DejaVuSerif-Bold.ttf"
+F_SANS = FD + "DejaVuSans.ttf"
+F_SANS_B = FD + "DejaVuSans-Bold.ttf"
 
 
 def font(path, size):
     return ImageFont.truetype(path, size)
 
 
-def wrap(draw, text, fnt, width):
-    words, lines, cur = text.split(), [], ""
+def text_w(draw, s, fnt):
+    return draw.textlength(s, font=fnt)
+
+
+def wrap(draw, s, fnt, max_w):
+    """Greedy word wrap measured with the real font."""
+    words = s.split()
+    lines, cur = [], ""
     for w in words:
-        t = (cur + " " + w).strip()
-        if draw.textlength(t, font=fnt) <= width:
-            cur = t
+        trial = w if not cur else cur + " " + w
+        if text_w(draw, trial, fnt) <= max_w:
+            cur = trial
         else:
+            assert cur, f"single word too wide: {w!r}"
             lines.append(cur)
             cur = w
     if cur:
@@ -151,101 +61,322 @@ def wrap(draw, text, fnt, width):
     return lines
 
 
-def draw_block(draw, x, y, w, place, head, detail, color, head_size, body_size,
-               max_head=2, max_body=4, place_size=9):
-    fp = font(FB, place_size)
-    fh = font(FB, head_size)
-    fd = font(FR, body_size)
-    draw.rectangle([x, y + 1, x + 4, y + place_size + 3], fill=color)
-    draw.text((x + 8, y), place, font=fp, fill=color)
-    hl = wrap(draw, head, fh, w)
-    assert len(hl) <= max_head, (place, hl)
-    yy = y + place_size + 3
-    for ln in hl:
-        draw.text((x, yy), ln, font=fh, fill=INK)
-        yy += head_size + 1.5
-    dl = wrap(draw, detail, fd, w)
-    assert len(dl) <= max_body, (place, dl)
-    for ln in dl:
-        draw.text((x, yy), ln, font=fd, fill=(52, 58, 68))
-        yy += body_size + 1.5
-    return yy
+def draw_block(draw, x, y, s, fnt, fill, max_w, max_lines, lh, tag):
+    lines = wrap(draw, s, fnt, max_w)
+    assert len(lines) <= max_lines, (
+        f"{tag}: needs {len(lines)} lines, box allows {max_lines}: {s!r}")
+    for ln in lines:
+        assert text_w(draw, ln, fnt) <= max_w + 0.5, f"{tag} overflow: {ln!r}"
+        draw.text((x, y), ln, font=fnt, fill=fill)
+        y += lh
+    return y, len(lines)
+
+
+# ---------------------------------------------------------------- stories
+# (continent, location, headline, body) — all happened or first reported
+# Sunday 6 Dec 2026; SAT = Saturday event, FRI CLOSE = Friday market close.
+GRID = [
+    ("ASIA", "RIYADH, SAUDI ARABIA", "Houthi drone hits Faisaliah Tower",
+     "Drone hit tower's east facade Sunday; Houthis claimed it after threatening it Sat. No injuries."),
+    ("ASIA", "JERUSALEM, ISRAEL", "Eisenkot: government formed",
+     "Told Herzog Sunday he can oust Netanyahu; Knesset confidence vote due within days."),
+    ("ASIA", "STRAIT OF HORMUZ", "Iran claims 5 tankers hit, ablaze",
+     "IRGC: tankers hit on 'unauthorised route', tracking off. Not independently confirmed."),
+    ("ASIA", "STRAIT OF HORMUZ / CENTCOM", "'Incorrect targeting' forced F-16 out",
+     "CENTCOM Sunday: US jet's targeting forced pilot out Friday; rescued, in good condition."),
+    ("ASIA", "ALEPPO, SYRIA", "Turkey-Syria 500MW link switched on",
+     "250MW flowing now, 500MW within two weeks; Aleppo supply to reach ~20 hours a day."),
+    ("ASIA", "BALOCHISTAN, PAKISTAN", "Reko Diq halted; 8 hostages killed",
+     "Militants killed eight hostages at copper-gold site; Barrick halted work, AP said Sun."),
+    ("ASIA", "STOCKHOLM / BEIJING", "China defence revenue turns corner",
+     "SIPRI Top-100: 8 Chinese firms +3.2% to $98bn in 2025; Japan, Korea rose faster."),
+    ("ASIA", "JAVA SEA, INDONESIA", "Deep M5.6 quake under Java Sea",
+     "598km deep, 108km NNE of Bangkalan, Sun 06:03 UTC, USGS said; damage unlikely."),
+    ("ASIA", "KUALA LUMPUR / S. INDIAN OCEAN", "MH370 search resumes after 12 years",
+     "Ocean Infinity back at sea Sun; 'no find, no fee' ($70m if found); ~7,500 sq km."),
+    ("ASIA", "SINGAPORE / HONG KONG", "StanChart restores digital banking",
+     "Security halt hit Asia, Africa Sunday; most mobile banking restored same day."),
+    ("EUROPE", "KYIV / ZAPORIZHZHIA, UKRAINE", "Russian barrage: 12 dead",
+     "123 drones + 25 missiles into Saturday; Kaniv dam hit; Zaporizhzhia wounded 29-40."),
+    ("EUROPE", "VILNIUS / PARIS", "France, Baltics demand ceasefire",
+     "Ministers Sunday: full ceasefire now, Europe at table. No Kaliningrad blockade."),
+    ("EUROPE", "BRUSSELS, EU", "EU clash over budget, Ukraine aid",
+     "2028-34 budget: Greece resists farm cuts; Austria says volume too high. Summit looms."),
+    ("EUROPE", "PARIS, FRANCE", "Poll: Le Pen leads, Lisnard surges",
+     "Toluna Harris Sun: Le Pen 31-33%, Melenchon 2nd, Lisnard 16-18%. Vote 18 April."),
+    ("EUROPE", "FRANKFURT, ECB", "Moulin: ECB hike may be needed",
+     "Said Sunday ECB may raise again this month; inflation still 3.7%, above 2% target."),
+    ("EUROPE", "ENGLISH CHANNEL", "Two held after Channel deaths",
+     "Girl, 11, died Fri; two men Sat. Police Sun: two held on suspicion of manslaughter."),
+    ("EUROPE", "LONDON / NEWCASTLE", "Spurs 1-1 Arsenal; Sunderland win",
+     "Kudus overhead kick; Gabriel levelled. Arsenal stay 4 clear; Sunderland beat Newcastle 1-0."),
+    ("EUROPE", "MADRID, SPAIN", "Betis beat Atletico 6-5 thriller",
+     "Abde winner 90+4' after Atletico led 2-0, 5-4. Real drew 1-1, 8 behind Barca."),
+    ("AFRICA", "BARKIN LADI, NIGERIA", "Plateau attacks: toll rises to 80",
+     "Official Sunday put central Nigeria deaths at 80, weeks before 2027 elections."),
+    ("AFRICA", "BARGNY, SENEGAL", "Bargny mourns as 28 flown home",
+     "Faye met families Sat, pledged action; 224 of 395 feared dead (local, unconfirmed)."),
+    ("AFRICA", "BAIDOA, SOMALIA", "Heavy fighting erupts in Baidoa",
+     "Sunday clashes in southern city; state, local media dispute who holds ground."),
+    ("AFRICA", "GOMA, DR CONGO", "WHO warns Ebola fight at risk",
+     "WHO Sunday: escalating eastern fighting could make containing Ebola near-impossible."),
+    ("AFRICA", "TUNIS, TUNISIA", "23 die as boat sinks off Tunis",
+     "At least 23 drowned in latest Mediterranean crossing attempt, reported Sunday."),
+    ("AFRICA", "BLUE NILE, SUDAN", "50,000 families displaced, Blue Nile",
+     "Emergency Lawyers Sunday: 50,000 families displaced as fighting spreads in Blue Nile."),
+    ("N. AMERICA", "FORT HOOD, TEXAS - SAT", "Hasan executed, first since 1961",
+     "Sat 1:17pm CST: firing squad executed 2009 gunman (13 killed). First since 1961."),
+    ("N. AMERICA", "WASHINGTON, DC", "Schumer to retire in 2028",
+     "Leader, 76, told NYT Sunday he will not run again; near-50-year run ends."),
+    ("N. AMERICA", "WASHINGTON, DC", "Lawmakers grill Lutnick on Nvidia",
+     "Sunday shows: did Nvidia chips reach China despite bans? Huang claims aired."),
+    ("N. AMERICA", "SILOAM SPRINGS, ARKANSAS", "EF3 tornado devastates Siloam Springs",
+     "Overnight: 39 treated, 200+ buildings damaged, no deaths. Emergency declared."),
+    ("N. AMERICA", "US SOUTH / DENVER", "Storms shift east; Denver in snow",
+     "Level 3/5 risk Kentucky-Alabama Sun; flash floods. Denver 5-10in snow, I-70 hit."),
+    ("N. AMERICA", "NEW YORK - FRI CLOSE", "S&P 500 falls 1.47% Friday",
+     "Friday close stated Sunday: 7,297.07, down 1.47% on day, flat on week."),
+    ("N. AMERICA", "NFL WEEK 13", "Patriots edge Bills; Broncos rout",
+     "Patriots 26-24 Bills; Denver 41-10 Miami; 49ers 33-23 Giants; Cardinals 20-18 Eagles."),
+    ("N. AMERICA", "MEXICO CITY, MEXICO", "Thousands march on election rules",
+     "Sunday protests in capital, dozens of cities; rules favour Morena before 2027 vote."),
+    ("N. AMERICA", "CARIBBEAN SEA - SAT", "US strike on drug boat kills two",
+     "Saturday strike reported Sunday: US hit alleged drug vessel; two dead."),
+    ("S. AMERICA", "BRASILIA, BRAZIL", "Court backs Bolsonaro sentence cut",
+     "Dino joined five others Sunday to uphold law cutting ex-president's term."),
+    ("S. AMERICA", "QUITO, ECUADOR", "Opposition suspension extended",
+     "Court: Citizen Revolution off register 15 more months; 5 Dec order reported Sun."),
+    ("S. AMERICA", "CARACAS, VENEZUELA", "Machado convoy stoned; calm urged",
+     "Acting President Rodriguez urged calm Sun after attack on opposition convoy."),
+    ("S. AMERICA", "SANTIAGO, CHILE", "Kast approval falls to 22%",
+     "Criteria poll 6 Dec: 74% doubt radical change; minister forced out."),
+    ("S. AMERICA", "ECUADOR", "Landslide kills five children",
+     "Five children died in landslide reported Sunday; Manabi flooding hit coast."),
+    ("OCEANIA", "SYDNEY, AUSTRALIA", "Thousands mark Bondi anniversary",
+     "'We Are One' vigil Sun; ~15,000 expected. Albanese attended; 15 killed Dec 2025."),
+    ("OCEANIA", "NAROOMA, AUSTRALIA", "Surfer killed in shark attack",
+     "Surfer in 20s died Sun at Handkerchief Beach; remains, board found. Beaches shut."),
+    ("OCEANIA", "WHEATBELT, WESTERN AUSTRALIA", "Bushfire emergency in wheatbelt",
+     "Emergency warning issued Sunday as fire threatened farmland east of Perth."),
+    ("OCEANIA", "OLYMPIC DAM, AUSTRALIA", "Olympic Dam hits 114F Sunday",
+     "114F (45.6C) Sunday, planet's hottest; Siberia's Kerbo logged -58F same day."),
+    ("OCEANIA", "PACIFIC OCEAN", "El Nino to persist into 2027",
+     "Reuters Sunday: strong El Nino runs into 2027; drought, flood risks Pacific-wide."),
+]
+
+assert len(GRID) == 43, len(GRID)
+_counts = {}
+for _c, *_ in GRID:
+    _counts[_c] = _counts.get(_c, 0) + 1
+# leads add Asia x2 (F1, Gaza) and Africa x1 (Gambia)
+assert _counts == {"ASIA": 10, "EUROPE": 8, "AFRICA": 6, "N. AMERICA": 9,
+                   "S. AMERICA": 5, "OCEANIA": 5}, _counts
+
+NUMBERS = [
+    ("442", "champion's points"),
+    ("485-484", "Red Bull-McLaren"),
+    ("80", "dead, Plateau attacks"),
+    ("224", "feared dead, Bargny boat"),
+    ("50,000", "families displaced, Blue Nile"),
+    ("15,000", "expected at Bondi vigil"),
+]
+
+# coarse dot-map blobs: (continent, [(col,row),...]) on a 46x10 grid
+MAP_DOTS = {
+    "N. AMERICA": [(2, 1), (3, 1), (4, 1), (5, 1), (2, 2), (3, 2), (4, 2), (5, 2), (6, 2), (3, 3), (4, 3), (5, 3), (4, 4)],
+    "S. AMERICA": [(6, 5), (7, 5), (6, 6), (7, 6), (7, 7), (7, 8), (6, 8)],
+    "EUROPE": [(20, 1), (21, 1), (22, 1), (20, 2), (21, 2), (22, 2), (21, 3)],
+    "AFRICA": [(20, 4), (21, 4), (22, 4), (20, 5), (21, 5), (22, 5), (21, 6), (21, 7), (22, 6)],
+    "ASIA": [(26, 1), (28, 1), (30, 1), (32, 1), (34, 1), (27, 2), (29, 2), (31, 2), (33, 2), (35, 2), (28, 3), (30, 3), (32, 3), (29, 4), (31, 4), (33, 5)],
+    "OCEANIA": [(38, 6), (39, 6), (40, 6), (38, 7), (39, 7), (42, 8)],
+}
+
+
+def lead_panel(draw, x, y, w, h, cont, kicker, headline, body, footer,
+               head_size, podium=False):
+    col = CONT[cont]
+    draw.rectangle([x, y, x + w - 1, y + h - 1], fill=CARD_BG, outline=RULE, width=1)
+    draw.rectangle([x, y, x + w - 1, y + 5], fill=col)
+    pad = 9
+    iw = w - 2 * pad
+    cy = y + 11
+    kf = font(F_SANS_B, 9)
+    assert text_w(draw, kicker, kf) <= iw, f"kicker overflow {kicker!r}"
+    draw.text((x + pad, cy), kicker, font=kf, fill=col)
+    cy += 13
+    hf = font(F_SERIF_B, head_size)
+    cy, _ = draw_block(draw, x + pad, cy, headline, hf, INK, iw, 3,
+                       head_size + 3, f"lead head {headline[:20]}")
+    cy += 2
+    bf = font(F_SANS, 10)
+    body_max = 4 if not podium else 3
+    body_lh = 12 if podium else 13
+    cy, _ = draw_block(draw, x + pad, cy, body, bf, (40, 44, 54), iw,
+                       body_max, body_lh, f"lead body {headline[:20]}")
+    foot_h = 18
+    if podium:
+        cy += 2
+        rows = [("1  VERSTAPPEN", 1.00, (190, 44, 44)),
+                ("2  PIASTRI  +1.672", 0.82, (90, 110, 140)),
+                ("3  ANTONELLI  +2.315", 0.66, (36, 92, 160))]
+        bar_max = iw - 150
+        lf = font(F_SANS_B, 9)
+        for label, frac, bc in rows:
+            assert cy + 10 <= y + h - foot_h - 2, "podium bars hit footer"
+            draw.rectangle([x + pad, cy, x + pad + int(bar_max * frac), cy + 8], fill=bc)
+            draw.text((x + pad + bar_max + 6, cy - 1), label, font=lf, fill=INK)
+            cy += 11
+    fy = y + h - foot_h
+    draw.rectangle([x, fy, x + w - 1, y + h - 1], fill=(238, 232, 214))
+    draw.line([x, fy, x + w - 1, fy], fill=RULE, width=1)
+    ff = font(F_SANS_B, 9)
+    assert text_w(draw, footer, ff) <= iw, f"lead footer overflow {footer!r}"
+    draw.text((x + pad, fy + 4), footer, font=ff, fill=INK)
+    assert cy <= fy - 1, f"lead content hits footer: {headline[:24]}"
 
 
 def main():
-    assert len(LEAD) == 3 and len(GRID) == 40, (len(LEAD), len(GRID))
-    counts = {}
-    for c, *_ in LEAD + GRID:
-        counts[c] = counts.get(c, 0) + 1
-    assert counts == {"ASIA": 11, "EUROPE": 8, "AFRICA": 6,
-                      "N. AMERICA": 8, "S. AMERICA": 5, "OCEANIA": 5}, counts
-
     img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
 
-    # header
-    d.rectangle([0, 0, W, 58], fill=INK)
-    d.text((14, 7), "SUNDAY 6 DECEMBER 2026", font=font(FB, 27), fill=(255, 255, 255))
-    d.text((14, 38), "THE WORLD IN ONE DAY — 43 stories, six continents",
-           font=font(FR, 13), fill=(196, 204, 216))
-    d.text((W - 14, 12), "6 DEC 2026", font=font(FB, 20), fill=(255, 209, 102), anchor="ra")
-    d.text((W - 14, 36), "happened or first reported this day",
-           font=font(FR, 10), fill=(196, 204, 216), anchor="ra")
+    # masthead
+    d.rectangle([0, 0, W - 1, 54], fill=NAVY)
+    d.rectangle([0, 54, W - 1, 57], fill=GOLD)
+    tf = font(F_SERIF_B, 33)
+    title = "SUNDAY 6 DECEMBER 2026"
+    assert text_w(d, title, tf) <= 620
+    d.text((MARGIN, 9), title, font=tf, fill=WHITE)
+    rf = font(F_SANS_B, 16)
+    rt = "46 STORIES - SIX CONTINENTS"
+    d.text((W - MARGIN - text_w(d, rt, rf), 8), rt, font=rf, fill=(240, 214, 130))
+    sf = font(F_SANS, 10)
+    st = "happened or first reported this day"
+    d.text((W - MARGIN - text_w(d, st, sf), 30), st, font=sf, fill=(190, 200, 220))
 
-    # lead row: 3 panels
-    ly, lh = 62, 172
-    lw = (W - 28 - 16) / 3
-    for i, (c, place, head, detail) in enumerate(LEAD):
-        x = 14 + i * (lw + 8)
-        d.rectangle([x, ly, x + lw, ly + lh], fill=(255, 255, 255), outline=LINE)
-        d.rectangle([x, ly, x + lw, ly + 5], fill=CONT[c])
-        end = draw_block(d, x + 9, ly + 10, lw - 18, place, head, detail, CONT[c],
-                         head_size=14, body_size=10, max_head=3, max_body=7, place_size=9)
-        stats = [
-            "PODIUM  1 Verstappen  2 Piastri +1.672  3 Antonelli +2.315",
-            "POINTS  Antonelli 442 · Verstappen 341 · Russell 294",
-            "TOLL  6 dead, 8 wounded — Shifa Hospital, Gaza City",
-            "CEASEFIRE  US-brokered, since October 2025",
-            "RESULT  Barrow ~39% · Darboe 34%+ · 7 candidates",
-            "TURNOUT ISSUE  prices, jobs, sea crossings to Europe",
-        ]
-        sy2 = ly + lh - 30
-        d.line([x + 9, sy2 - 5, x + lw - 9, sy2 - 5], fill=LINE)
-        d.text((x + 9, sy2), stats[2 * i], font=font(FB, 9), fill=INK)
-        d.text((x + 9, sy2 + 13), stats[2 * i + 1], font=font(FR, 9), fill=MUT)
-        assert end <= sy2 - 8, (place, end, sy2)
+    # standfirst
+    y = 62
+    d.text((MARGIN, y), "THE WORLD IN ONE DAY", font=font(F_SANS_B, 10), fill=INK)
+    s2 = "every story below happened, or was first reported, on Sunday 6 December 2026 (any time zone)"
+    d.text((MARGIN + 158, y), s2, font=font(F_SANS, 10), fill=(60, 64, 74))
+    assert MARGIN + 158 + text_w(d, s2, font(F_SANS, 10)) <= W - MARGIN
 
-    # continent strip
-    sy, sh = 240, 44
-    d.rectangle([14, sy, W - 14, sy + sh], fill=(238, 235, 227), outline=LINE)
-    order = ["ASIA", "EUROPE", "AFRICA", "N. AMERICA", "S. AMERICA", "OCEANIA"]
-    x = 24
-    for c in order:
-        label = f"{c} {counts[c]}"
-        f = font(FB, 12)
-        tw = d.textlength(label, font=f)
-        d.ellipse([x, sy + 9, x + 11, sy + 20], fill=CONT[c])
-        d.text((x + 15, sy + 7), label, font=f, fill=INK)
-        x += 15 + tw + 22
-    d.text((24, sy + 26), "Every story below happened, or was first reported, on Sunday 6 December 2026 (any time zone).",
-           font=font(FR, 10), fill=MUT)
+    # leads
+    ly, lh_ = 80, 166
+    lead_panel(
+        d, MARGIN, ly, 470, lh_, "ASIA",
+        "ABU DHABI, UAE - F1 FINALE - LEAD STORY",
+        "Verstappen wins finale; Antonelli caps title season P3 on 442 pts",
+        "Turn 9 pass on Piastri, penultimate lap: +1.672s, 1:27:36.635, 76th win. "
+        "Crown locked 1 Nov in Mexico City; P3 only caps the season. Norris 5s "
+        "penalty P4 to P5; Red Bull 485-484 McLaren, appeal notice filed.",
+        "POINTS  Antonelli 442  -  Verstappen 341  -  Russell 294",
+        21, podium=True)
+    lead_panel(
+        d, MARGIN + 475, ly, 268, lh_, "ASIA",
+        "GAZA CITY - CEASEFIRE STRAINED",
+        "Israel kills Hamas military chief in overnight strike",
+        "Nafez Sabih killed before dawn in Gaza City strike, Israel and Hamas "
+        "said. Six dead incl. two boys; 8-12 wounded. Funerals held Sunday.",
+        "TOLL  6 dead incl. 2 children  -  8-12 wounded",
+        17)
+    lead_panel(
+        d, MARGIN + 748, ly, 248, lh_, "AFRICA",
+        "BANJUL, THE GAMBIA - ELECTION",
+        "Barrow holds off six challengers for third term",
+        "Commission Sunday: Barrow re-elected, 39.3%; ex-VP Darboe 34.5%. "
+        "Turnout 68.8%. Voters cited prices, joblessness driving crossings.",
+        "RESULT  Barrow 39.3%  -  Darboe 34.5%",
+        17)
 
-    # grid 4 x 10
-    gy, gbot = 290, 1016
-    rows = 10
-    rh = (gbot - gy) / rows
-    cw = (W - 28 - 18) / 4
-    for idx, (c, place, head, detail) in enumerate(GRID):
-        r, col = divmod(idx, 4)
-        x = 14 + col * (cw + 6)
-        y = gy + r * rh
-        d.rectangle([x, y, x + cw, y + rh - 4], fill=(255, 255, 255), outline=LINE)
-        end = draw_block(d, x + 7, y + 3, cw - 14, place, head, detail, CONT[c],
-                         head_size=11, body_size=9, max_head=2, max_body=3, place_size=8)
-        assert end <= y + rh - 2, (place, end, y + rh)
+    # numbers strip
+    ny, nh = 250, 48
+    d.rectangle([MARGIN, ny, W - MARGIN - 1, ny + nh - 1], fill=NAVY)
+    d.text((MARGIN + 8, ny + 4), "THE DAY IN NUMBERS", font=font(F_SANS_B, 8),
+           fill=(240, 214, 130))
+    cell_w = INNER_W // 6
+    for i, (num, lab) in enumerate(NUMBERS):
+        cx = MARGIN + i * cell_w + 8
+        nf = font(F_SANS_B, 24)
+        assert text_w(d, num, nf) <= cell_w - 12, f"number overflow {num}"
+        d.text((cx, ny + 14), num, font=nf, fill=WHITE)
+        lf = font(F_SANS, 8)
+        assert text_w(d, lab, lf) <= cell_w - 10, f"number label overflow {lab}"
+        d.text((cx, ny + 39), lab, font=lf, fill=(190, 200, 220))
+        if i:
+            d.line([MARGIN + i * cell_w, ny + 8, MARGIN + i * cell_w, ny + nh - 8],
+                   fill=(70, 88, 120), width=1)
 
-    img.save("entry.png", format="PNG", optimize=True)
-    print("counts:", counts, "total:", len(LEAD) + len(GRID))
+    # continent chips + dot map
+    cy = 306
+    chips = [("ASIA", 12), ("EUROPE", 8), ("AFRICA", 7), ("N. AMERICA", 9),
+             ("S. AMERICA", 5), ("OCEANIA", 5)]
+    cx = MARGIN
+    cf = font(F_SANS_B, 11)
+    for name, n in chips:
+        d.ellipse([cx, cy + 3, cx + 9, cy + 12], fill=CONT[name])
+        label = f"{name} {n}"
+        d.text((cx + 13, cy), label, font=cf, fill=INK)
+        cx += 13 + int(text_w(d, label, cf)) + 16
+    map_x, map_y, cell = 700, 302, 6
+    for name, pts in MAP_DOTS.items():
+        for (gx, gy) in pts:
+            px, py = map_x + gx * cell, map_y + gy * 3
+            d.ellipse([px, py, px + 5, py + 5], fill=CONT[name])
+    note = "(dots = regions covered)"
+    d.text((cx + 2, cy + 2), note, font=font(F_SANS, 8), fill=MUTED)
+
+    # card grid: 4 x 11 (43 stories + legend)
+    gy0, gy1 = 336, 1004
+    cols, rows, gap = 4, 11, 5
+    col_w = (INNER_W - (cols - 1) * gap) // cols
+    row_h = (gy1 - gy0 - (rows - 1) * 4) // rows
+    loc_f = font(F_SANS_B, 8)
+    head_f = font(F_SANS_B, 11)
+    body_f = font(F_SANS, 8)
+    cells = list(GRID) + [None]  # legend last
+    assert len(cells) == 44
+    for idx, cell in enumerate(cells):
+        r, c = divmod(idx, cols)
+        x = MARGIN + c * (col_w + gap)
+        y = gy0 + r * (row_h + 4)
+        if cell is None:
+            d.rectangle([x, y, x + col_w - 1, y + row_h - 1], fill=NAVY)
+            d.text((x + 7, y + 4), "HOW TO READ THIS PAGE",
+                   font=font(F_SANS_B, 9), fill=(240, 214, 130))
+            draw_block(d, x + 7, y + 16,
+                       "Top: the day's three biggest stories. Cards run Asia to "
+                       "Oceania; colour = continent. SAT = Saturday event first "
+                       "reported Sunday. FRI CLOSE = Friday market close, stated Sunday.",
+                       font(F_SANS, 8), WHITE, col_w - 14, 4, 9, "legend")
+            continue
+        cont, loc, head, body = cell
+        col = CONT[cont]
+        d.rectangle([x, y, x + col_w - 1, y + row_h - 1], fill=CARD_BG,
+                    outline=RULE, width=1)
+        d.rectangle([x, y, x + col_w - 1, y + 3], fill=col)
+        pad = 7
+        iw = col_w - 2 * pad
+        yy = y + 5
+        assert text_w(d, loc, loc_f) <= iw, f"loc overflow {loc!r}"
+        d.text((x + pad, yy), loc, font=loc_f, fill=col)
+        yy += 10
+        yy, hlines = draw_block(d, x + pad, yy, head, head_f, INK, iw, 2, 12,
+                                f"head {head[:24]}")
+        max_body = 3 if hlines == 1 else 2
+        yy, _ = draw_block(d, x + pad, yy, body, body_f, (52, 56, 66), iw,
+                           max_body, 9, f"body {head[:24]}")
+        assert yy <= y + row_h, f"card overflow {head[:24]}: {yy} > {y + row_h}"
+
+    # footer
+    fy = 1007
+    foot = ("Saturday events labelled SAT - US markets = Friday close - Compiled from "
+            "Reuters / AP / AFP / BBC reports of 6 Dec 2026 - No story is dated before 6 Dec 2026.")
+    ff = font(F_SANS, 8)
+    assert text_w(d, foot, ff) <= INNER_W, "footer overflow"
+    d.text((MARGIN, fy), foot, font=ff, fill=MUTED)
+
+    img.save("entry.png", format="PNG")
+    print("wrote entry.png")
 
 
 if __name__ == "__main__":
